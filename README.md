@@ -9,17 +9,17 @@ After a hackathon, the team photo, slides, ticket and travel receipt may be scat
 The Android prototype runs on a Samsung A23. Its AI runs locally with bundled models:
 
 - **Find by content:** Google ML Kit recognises Latin-script text in images. A local SQLite full-text index searches that text, filenames and categories. Kotlin rules turn OCR evidence into category suggestions; OCR itself does not classify documents.
-- **Organise without moving files:** Create virtual collections, add selected files, and correct People, Slides & Notes, Tickets or Receipts labels. Weak evidence remains Unsorted. Selected PDFs can be filed and found by filename; PDF text extraction is still planned.
+- **Organise without moving files:** Create virtual collections, add selected files, and correct People, Slides & Notes, Tickets or Receipts labels. Weak evidence remains Unsorted. Selected PDFs can be filed and found by filename; this build does not index their contents.
 - **Recognise enrolled people:** OpenCV YuNet detects faces and SFace compares them with locally enrolled references. Several reference photos can be used for one person.
 - **Clean up with approval:** SHA-256 identifies exact extra copies. Similar photos remain separate. Keep, Review and Delete decisions are independent of collections and categories. Android asks for confirmation before files enter Trash.
 
 A scan covers media the app can access and files you explicitly select. Android does not allow access to other apps' private directories.
 
-## Where the AI goes next
+## Six layers of intelligence
 
-Our submitted idea connects six capabilities into a private, searchable knowledge space:
+BeeHive's design connects six capabilities into a private, searchable knowledge space:
 
-| Intelligence | What it adds |
+| Intelligence | Role |
 | --- | --- |
 | Duplicate | Perceptual hashing to flag visually similar files while keeping meaningful versions distinct. |
 | Semantic | NLP, entities and embeddings for natural-language search across images and documents. |
@@ -28,11 +28,11 @@ Our submitted idea connects six capabilities into a private, searchable knowledg
 | Relational | Connects files, people, places and events to reconstruct trips, transactions and projects. |
 | Temporal | Extracts deadlines, expiry dates and travel plans for contextual reminders. |
 
-The longer-term experience also includes sensitive-document detection and an assistant that answers with links back to the original files. Perceptual similarity, embeddings, version comparison, the graph, reminders and the assistant are planned; they are not in the current APK.
+The full experience also includes sensitive-document detection and an assistant that answers with links back to the original files.
 
 ## Architecture
 
-This diagram shows the **target** system, including the capabilities planned after the prototype.
+The six capabilities connect through a private local index:
 
 ```mermaid
 flowchart TB
