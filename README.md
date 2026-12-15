@@ -1,119 +1,38 @@
 # BeeHive
 
-### On-Device AI File Intelligence for Android
+**On-device AI file intelligence for Android.** BeeHive helps you find the photo, screenshot or document you saved, then decide what to keep. It reads accessible files where they already live; it does not make copies or upload them.
 
-**Find, organise and manage your digital files without giving up control of your data.**
+After a hackathon, the team photo, slides, ticket and travel receipt may be scattered across the phone. Add them to one BeeHive collection, then search for words printed on the receipt even if it is named `IMG_4821.jpg`. Correct a category when BeeHive gets it wrong; the correction survives a rescan.
 
-Our phones accumulate thousands of photos, screenshots, forwarded images, receipts and documents. Finding a particular piece of information often means scrolling through endless galleries, remembering filenames or manually opening files one by one.
+## What works today
 
-BeeHive addresses this problem by turning scattered files into a searchable personal knowledge space. The current Android prototype combines local text recognition, face recognition, category suggestions and exact duplicate detection. The broader intelligence described below is our hackathon direction.
+The Android prototype runs on a Samsung A23. Its AI runs locally with bundled models:
 
-Unlike cloud-dependent solutions, BeeHive processes and indexes accessible files locally. Your original files remain in their existing locations, and your search data stays on your device.
+- **Find by content:** Google ML Kit recognises Latin-script text in images. A local SQLite full-text index searches that text, filenames and categories. Kotlin rules turn OCR evidence into category suggestions; OCR itself does not classify documents.
+- **Organise without moving files:** Create virtual collections, add selected files, and correct People, Slides & Notes, Tickets or Receipts labels. Weak evidence remains Unsorted. Selected PDFs can be filed and found by filename; PDF text extraction is still planned.
+- **Recognise enrolled people:** OpenCV YuNet detects faces and SFace compares them with locally enrolled references. Several reference photos can be used for one person.
+- **Clean up with approval:** SHA-256 identifies exact extra copies. Similar photos remain separate. Keep, Review and Delete decisions are independent of collections and categories. Android asks for confirmation before files enter Trash.
 
----
+A scan covers media the app can access and files you explicitly select. Android does not allow access to other apps' private directories.
 
-## Key Features
+## Where the AI goes next
 
-### 1. Intelligent Content-Based Search
+Our submitted idea connects six capabilities into a private, searchable knowledge space:
 
-Find files based on what they contain, not just what they are called.
+| Intelligence | What it adds |
+| --- | --- |
+| Duplicate | Perceptual hashing to flag visually similar files while keeping meaningful versions distinct. |
+| Semantic | NLP, entities and embeddings for natural-language search across images and documents. |
+| Version | Groups related document revisions and highlights what changed. |
+| Adaptive | Uses face matching and user corrections to improve people groups and suggestions. |
+| Relational | Connects files, people, places and events to reconstruct trips, transactions and projects. |
+| Temporal | Extracts deadlines, expiry dates and travel plans for contextual reminders. |
 
-- Search images using recognised text within them.
-- Find screenshots, receipts, notes and other image-based information.
-- Search by filename and suggested category.
-- Discover photos containing previously enrolled people.
-
-For example, imagine receiving a payment confirmation, an address or an important document as a WhatsApp image. Instead of scrolling through months of conversations or gallery entries, search for text visible in the image to locate it.
-
-### 2. Text Recognition
-
-Images often contain information that a filename cannot reveal. BeeHive uses on-device OCR to make that text searchable.
-
-- Recognises text using bundled ML Kit text-recognition models.
-- The current APK bundles the Latin-script recogniser. Other scripts, including Devanagari, are planned.
-- Makes text embedded in screenshots and photographs searchable.
-- Enables retrieval of information without manually opening individual images.
-
-Additional script recognisers can extend the same search flow in later builds.
-
-### 3. On-Device Face Recognition
-
-Finding a photograph of a particular person across thousands of images can be tedious.
-
-BeeHive integrates OpenCV's YuNet and SFace models to support face detection and recognition.
-
-- Detect faces in accessible images.
-- Enrol people for subsequent recognition.
-- Find photographs containing enrolled individuals.
-- Perform face processing locally without cloud-based recognition services.
-
-### 4. Intelligent File Organisation
-
-BeeHive helps bring structure to an otherwise scattered media library.
-
-- Create custom collections for related files.
-- Organise files without moving their original copies.
-- Receive automatic category suggestions based on lightweight classification rules.
-- Correct category assignments manually.
-- Preserve user corrections across subsequent scans.
-
-The objective is to combine automated organisation with user control rather than force files into rigid categories.
-
-### 5. Safe Storage Management
-
-Storage cleanup should not come at the cost of accidentally losing important files.
-
-BeeHive separates file organisation from deletion through three states:
-
-| State  | Purpose                                   |
-| ------ | ----------------------------------------- |
-| Keep   | Files protected from cleanup              |
-| Review | Files that require a manual decision      |
-| Delete | Exact duplicate copies queued for removal |
-
-Safety guarantees:
-
-- Only byte-for-byte identical extra copies are automatically queued.
-- Similar photographs are treated as separate files.
-- Changing a file's category or collection never deletes it.
-- Moving files to Android Trash always requires system confirmation.
-
----
-
-## Submitted Vision
-
-The finished BeeHive is designed around six kinds of intelligence:
-
-1. **Duplicate:** SHA-256 for exact copies and perceptual hashing for visually similar files, with versions kept distinct.
-2. **Semantic:** OCR, language processing, entity extraction and embeddings for natural-language retrieval across images and documents.
-3. **Version:** Related document revisions grouped with meaningful changes highlighted.
-4. **Adaptive:** Face-based people groups and suggestions that improve from user corrections.
-5. **Relational:** A local graph connecting files, people, places and events to reconstruct trips, transactions and projects.
-6. **Temporal:** Dates extracted from files to suggest deadlines, schedules, expiry reviews and reminders.
-
-Sensitive-document detection, battery-aware indexing and a conversational assistant with links to the original files are part of this direction. The prototype currently implements exact hashing, Latin-script OCR search, enrolled face matching, virtual collections and review suggestions. Perceptual similarity, embeddings, version comparison, the graph, reminders and the assistant are planned for later builds.
-
----
-
-## Privacy-First Architecture
-
-Privacy is a fundamental design decision in BeeHive, not an optional feature.
-
-The application follows a local-first approach:
-
-- **No network permission:** The application does not request Android network access.
-- **Local processing:** OCR and face recognition run using bundled models.
-- **Local indexing:** Search indexes and collections are maintained on the device.
-- **Original file preservation:** Files remain in their existing storage locations.
-- **No cloud dependency:** File discovery and organisation do not require uploading personal media to external services.
-
-BeeHive works within Android's storage permissions and access framework. It cannot access private directories belonging to other applications.
-
----
+The longer-term experience also includes sensitive-document detection and an assistant that answers with links back to the original files. Perceptual similarity, embeddings, version comparison, the graph, reminders and the assistant are planned; they are not in the current APK.
 
 ## Architecture
 
-This is the target architecture for the submitted idea. The current APK implements the core flows listed in **Submitted Vision** above; the other branches are planned.
+This diagram shows the **target** system, including the capabilities planned after the prototype.
 
 ```mermaid
 flowchart TB
@@ -143,42 +62,13 @@ flowchart TB
     K --> X["Android Trash confirmation"]
 ```
 
----
+## Privacy and control
 
-## How It Works
-
-BeeHive combines media indexing with on-device intelligence to create a searchable representation of accessible files.
-
-1. **Scan:** Discover and index accessible photos and videos. Shared downloads and documents can also be granted access.
-2. **Analyse:** Extract image text, detect faces and generate category suggestions.
-3. **Index:** Maintain searchable metadata and recognised content locally.
-4. **Organise:** Create collections and refine category assignments.
-5. **Retrieve:** Search by filename, category or recognised image text.
-6. **Review:** Identify exact duplicate copies and manage cleanup decisions safely.
-
-PDF files can currently be organised and searched by filename, although their internal text is not indexed.
-
----
-
-## Technology Stack
-
-| Component         | Technology       |
-| ----------------- | ---------------- |
-| Platform          | Android          |
-| Text Recognition  | Google ML Kit    |
-| Face Detection    | OpenCV YuNet     |
-| Face Recognition  | OpenCV SFace     |
-| Image Processing  | OpenCV           |
-| Build Environment | JDK 17, Python 3 |
-| Android SDK       | API 35           |
-
-The application bundles its required face models and configured text-recognition models, enabling local processing without relying on remote inference services.
-
----
+BeeHive has no network permission. Its OCR and face models ship in the APK, and collections, corrections and search data stay on the device. Removing an item from a collection or changing its category never deletes the original. Cleanup is a separate, approval-based action.
 
 ## Screenshots
 
-Captured on the Samsung A23 with real media. The library, Review and Delete screens show the current file list and cleanup decisions.
+Captured on the Samsung A23 with real media. They show the library and the current Review and Delete decisions.
 
 <p>
   <img src="docs/screenshots/library.png" alt="BeeHive device library" width="260">
@@ -186,50 +76,17 @@ Captured on the Samsung A23 with real media. The library, Review and Delete scre
   <img src="docs/screenshots/delete.png" alt="BeeHive exact duplicate cleanup tab" width="260">
 </p>
 
----
+## Build and install
 
-## Build and Installation
-
-### Prerequisites
-
-- JDK 17
-- Python 3
-- Android SDK with API 35
-- Android device with USB or wireless debugging enabled
-
-### 1. Clone the repository
+Requires JDK 17, Python 3, Android SDK API 35 and an Android device with debugging enabled.
 
 ```bash
 git clone https://github.com/Laav10/beehive.git
 cd beehive
-```
-
-### 2. Configure the environment
-
-```bash
 cp .env.example .env
-```
-
-Configure `ANDROID_SDK_ROOT` in `.env` to point to your local Android SDK installation.
-
-If multiple Android devices are connected, configure `ADB_SERIAL` to select the intended device.
-
-### 3. Build the application
-
-```bash
+# Set ANDROID_SDK_ROOT in .env; set ADB_SERIAL if needed.
 ./scripts/android.sh build
-```
-
-### 4. Install on an Android device
-
-```bash
 ./scripts/android.sh install
 ```
 
-The build script verifies the pinned face-recognition models before compilation. Required models and the configured Latin text-recognition model are bundled with the APK. Version 0.6 was built and installed on the Samsung A23 for the screenshots above.
-
-Environment files, local SDK configurations, signing keys and build outputs are excluded from Git.
-
----
-
-BeeHive aims to make personal file discovery effortless while keeping data ownership, privacy and user control at the centre of the experience.
+The build script verifies the pinned YuNet and SFace model files. Version 0.6 was built and installed on the Samsung A23. `.env`, local SDK settings, signing keys and build outputs are excluded from Git.
