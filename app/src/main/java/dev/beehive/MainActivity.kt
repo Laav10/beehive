@@ -61,7 +61,8 @@ class MainActivity : Activity() {
     private enum class Bin { KEEP, REVIEW, DELETE }
     private enum class Sort { NEWEST, OLDEST, LARGEST, SMALLEST, NAME }
     private data class Card(val item: ItemRow, val labels: Set<String>, val bin: Bin,
-                            val reason: String, val retained: ItemRow? = null)
+                            val reason: String, val retained: ItemRow? = null,
+                            val visualPeer: ItemRow? = null)
     private data class MediaEntry(val uri: Uri, val name: String, val mime: String,
                                   val size: Long, val modified: Long, val path: String,
                                   val mediaUri: String? = null, val volume: String = "external_primary")
@@ -712,7 +713,7 @@ class MainActivity : Activity() {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun ocr(uri: Uri): String {
+    private fun ocr(uri: Uri): Pair<String, String?> {
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) {
                 decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -721,7 +722,10 @@ class MainActivity : Activity() {
                 maxOf(1, info.size.width * 1600 / edge),
                 maxOf(1, info.size.height * 1600 / edge))
         }
-        return try { Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0))).text }
+        return try {
+            val visualHash = VisualSimilarity.fingerprint(bitmap)
+            Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0))).text to visualHash
+        }
         finally { bitmap.recycle() }
     }
 
@@ -753,7 +757,11 @@ class MainActivity : Activity() {
                     (old.hash != null && old.hash != digest)
                 val image = current.mime.startsWith("image/")
                 val ocrResult = if (image && changed) runCatching { ocr(uri) } else null
-                val words = ocrResult?.getOrDefault("") ?: old.ocrText
+                val words = ocrResult?.getOrNull()?.first ?: if (changed) "" else old.ocrText
+                val visualHash = if (image) ocrResult?.getOrNull()?.second
+                    ?: if (changed || old.visualHash == null)
+                        VisualSimilarity.fingerprint(this, uri) else old.visualHash
+                    else null
                 val faces = if (image && refs.isNotEmpty() && changed)
                     runCatching { engine.features(uri) }.getOrNull() else null
                 val matched = faces?.any { face -> refs.any { engine.matches(face, it) } }
@@ -766,7 +774,7 @@ class MainActivity : Activity() {
                     ocrText = words, scannedHash = if (ocrResult?.isFailure == true) null else stamp,
                     friendMatch = matched,
                     faceReview = faces?.let { it.isNotEmpty() && !matched } ?: (old.faceReview && !changed),
-                    dateHint = Categories.pastDate(words))
+                    dateHint = Categories.pastDate(words), visualHash = visualHash)
                 dao.updateScanMetadata(row.scanMetadata())
                 dao.clearSuggestions(row.id)
                 if (suggestions.isNotEmpty()) dao.suggest(suggestions.map { SuggestionRow(row.id, it) })
@@ -798,6 +806,10 @@ class MainActivity : Activity() {
         val suggestions = dao.allSuggestions().groupBy { it.itemId }
         val corrections = dao.allCorrections().groupBy { it.itemId }
         val exactGroups = visible.filter { it.available && it.hash != null }.groupBy { it.hash }
+        val visualPeers = VisualSimilarity.reviewPeers(visible.filter { it.available }.mapNotNull { item ->
+            item.visualHash?.let { VisualCandidate(item.id, it, item.hash) }
+        })
+        val byId = visible.associateBy { it.id }
         val keepers = exactGroups.mapValues { (_, group) ->
                 group.minWithOrNull(compareBy<ItemRow> { it.cleanupChoice != "keep" }
                     .thenBy { it.cleanupChoice == "queue" }
@@ -805,6 +817,7 @@ class MainActivity : Activity() {
             }
         return visible.map { item ->
             val keeper = keepers[item.hash]?.takeIf { it.id != item.id }
+            val visualPeer = visualPeers[item.id]?.let(byId::get)
             val labels = suggestions[item.id].orEmpty().mapTo(mutableSetOf()) { it.category }
             for (choice in corrections[item.id].orEmpty()) {
                 if (choice.included) labels += choice.category else labels -= choice.category
@@ -823,11 +836,13 @@ class MainActivity : Activity() {
                 keeper != null -> Bin.REVIEW to "Exact extra copy; Android Trash is unavailable for this file"
                 item.dateHint != null -> Bin.REVIEW to "${item.dateHint}; review suggestion"
                 item.faceReview -> Bin.REVIEW to "Person match uncertain"
+                visualPeer != null -> Bin.REVIEW to
+                    "Visually similar to ${visualPeer.name}; compare manually"
                 item.name.contains("screenshot", true) || item.uri.contains("Screenshots", true) ->
                     Bin.REVIEW to "Screenshot for review"
                 else -> Bin.KEEP to "No cleanup needed"
             }
-            Card(item, labels, kind, reason, keeper)
+            Card(item, labels, kind, reason, keeper, visualPeer)
         }
     }
 
@@ -1232,6 +1247,21 @@ class MainActivity : Activity() {
                 runOnUiThread { if (!isDestroyed) preview.setImageBitmap(bitmap) }
             }
         }
+        val signals = TextInsights.extract(item.ocrText)
+        if (signals.isNotEmpty()) {
+            space(body, 14)
+            body.addView(text("FOUND IN TEXT", 10f, BeeHiveStyle.MUTED, true).apply {
+                letterSpacing = 0.13f
+            })
+            for (signal in signals) {
+                body.addView(text("${signal.label}  ·  ${signal.values.joinToString("  ·  ")}",
+                    11f, BeeHiveStyle.TEXT).apply {
+                    setPadding(0, dp(5), 0, 0)
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                })
+            }
+        }
         space(body, 16)
         body.addView(text("CATEGORIES", 10f, BeeHiveStyle.MUTED, true).apply {
             letterSpacing = 0.13f
@@ -1276,17 +1306,12 @@ class MainActivity : Activity() {
         }
         if (item.cleanupChoice.isNotBlank())
             decision("USE AUTOMATIC SUGGESTION", false) { setCleanup(item, "") }
-        decision("OPEN ORIGINAL", false) {
-            runCatching {
-                val uri = Uri.parse(item.uri)
-                val openUri = if (uri.scheme == "file") FileProvider.getUriForFile(this,
-                    "$packageName.files", File(requireNotNull(uri.path))) else uri
-                startActivity(Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(openUri, item.mime)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                })
-            }.onFailure { showStatus("Original is unavailable") }
+        card.visualPeer?.takeIf { it.available }?.let { peer ->
+            decision("OPEN SIMILAR FILE", false) { openItem(peer) }
         }
+        if (item.ocrText.length >= 80)
+            decision("FIND RELATED VERSION", false) { findRelatedVersion(item) }
+        decision("OPEN ORIGINAL", false) { openItem(item) }
         val scroll = android.widget.ScrollView(this).apply { addView(body) }
         val builder = AlertDialog.Builder(this).setTitle(item.name).setView(scroll)
             .setPositiveButton("Done", null)
@@ -1298,6 +1323,47 @@ class MainActivity : Activity() {
         }
         dialog = builder.create()
         showDialog(requireNotNull(dialog))
+    }
+
+    private fun openItem(item: ItemRow) {
+        runCatching {
+            val uri = Uri.parse(item.uri)
+            val openUri = if (uri.scheme == "file") FileProvider.getUriForFile(this,
+                "$packageName.files", File(requireNotNull(uri.path))) else uri
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(openUri, item.mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        }.onFailure { showStatus("Original is unavailable") }
+    }
+
+    private fun findRelatedVersion(item: ItemRow) {
+        work("Comparing recognised text…") {
+            val match = DocumentVersions.find(item, dao.allItems())
+            runOnUiThread {
+                if (match == null) {
+                    showStatus("No related text version found")
+                    return@runOnUiThread
+                }
+                val changes = buildString {
+                    append("Possible related version: ${match.item.name}\n")
+                    append("Text overlap: ${match.overlap}%\n\n")
+                    if (match.onlyHere.isNotEmpty()) {
+                        append("Only in this file:\n")
+                        match.onlyHere.forEach { append("• $it\n") }
+                    }
+                    if (match.onlyThere.isNotEmpty()) {
+                        append("\nOnly in the related file:\n")
+                        match.onlyThere.forEach { append("• $it\n") }
+                    }
+                }
+                showDialog(AlertDialog.Builder(this).setTitle("Compare text versions")
+                    .setMessage(changes)
+                    .setNegativeButton("Close", null)
+                    .setPositiveButton("Open related file") { _, _ -> openItem(match.item) }
+                    .create())
+            }
+        }
     }
 
     private fun setCleanup(item: ItemRow, choice: String) {

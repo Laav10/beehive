@@ -197,6 +197,7 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                             friendMatch = if (contentChanged) false else base.friendMatch,
                             faceReview = if (contentChanged) false else base.faceReview,
                             dateHint = if (contentChanged) null else base.dateHint,
+                            visualHash = if (contentChanged) null else base.visualHash,
                             cleanupChoice = if (base.cleanupChoice == "trashed") "keep"
                                 else base.cleanupChoice)
                         if (old == null) additions += key to row
@@ -316,7 +317,8 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                         val uri = Uri.parse(old.uri)
                         val result = runCatching { ocr(uri) }
                         if (result.isFailure && !canRead(uri)) dao.setAvailable(old.id, false)
-                        val words = result.getOrDefault("")
+                        val words = result.getOrNull()?.first.orEmpty()
+                        val visualHash = result.getOrNull()?.second
                         val faces = if (refs.isNotEmpty())
                             runCatching { engine.features(uri) }.getOrNull() else null
                         val matched = faces?.any { face -> refs.any { engine.matches(face, it) } }
@@ -326,9 +328,10 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                             friendMatch = matched,
                             faceReview = faces?.let { it.isNotEmpty() && !matched }
                                 ?: (old.faceReview && old.scannedHash == stamp),
-                            dateHint = Categories.pastDate(words))
+                            dateHint = Categories.pastDate(words),
+                            visualHash = visualHash)
                         dao.setImageAnalysis(updated.id, words, updated.scannedHash,
-                            matched, updated.faceReview, updated.dateHint)
+                            matched, updated.faceReview, updated.dateHint, visualHash)
                         known[key] = updated
                         val suggestions = Categories.suggested(words).toMutableSet()
                         if (matched) suggestions += "People"
@@ -342,8 +345,24 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                         scanProgress("Reading text", read, images.size)
 
                 }
+                val missingFingerprints = images.filter { entry ->
+                    known[entry.mediaUri ?: entry.uri.toString()]?.visualHash == null
+                }
+                for ((index, entry) in missingFingerprints.withIndex()) {
+                    if (isStopped) return Result.retry()
+                    val key = entry.mediaUri ?: entry.uri.toString()
+                    val item = known[key] ?: continue
+                    val visualHash = VisualSimilarity.fingerprint(applicationContext,
+                        Uri.parse(item.uri))
+                    if (visualHash != null) {
+                        dao.setVisualHash(item.id, visualHash)
+                        known[key] = item.copy(visualHash = visualHash)
+                    }
+                    if (index % 12 == 0 || index + 1 == missingFingerprints.size)
+                        scanProgress("Comparing images", index + 1, missingFingerprints.size)
+                }
                 Result.success(workDataOf("message" to
-                    "Scan complete: ${entries.size} files, exact copies checked, text indexed"))
+                    "Scan complete: ${entries.size} files, exact copies checked, text indexed, visual matches suggested"))
         } catch (e: Exception) {
             Result.failure(workDataOf("message" to
                 "Scan stopped: ${e.localizedMessage ?: e.javaClass.simpleName}"))
@@ -372,7 +391,7 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
     private fun hash(uri: Uri) = digest(uri, false)
     private fun quickHash(uri: Uri) = digest(uri, true)
 
-    private fun ocr(uri: Uri): String {
+    private fun ocr(uri: Uri): Pair<String, String?> {
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(applicationContext.contentResolver, uri)) {
                 decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -381,7 +400,10 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                 maxOf(1, info.size.width * 1600 / edge),
                 maxOf(1, info.size.height * 1600 / edge))
         }
-        return try { Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0))).text }
+        return try {
+            val visualHash = VisualSimilarity.fingerprint(bitmap)
+            Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0))).text to visualHash
+        }
         finally { bitmap.recycle() }
     }
 

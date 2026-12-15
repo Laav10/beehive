@@ -2,6 +2,8 @@ package dev.beehive
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(tableName = "collections")
 data class CollectionRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String)
@@ -23,7 +25,8 @@ data class ItemRow(
     val friendMatch: Boolean = false,
     val faceReview: Boolean = false,
     val dateHint: String? = null,
-    val cleanupChoice: String = ""
+    val cleanupChoice: String = "",
+    val visualHash: String? = null
 )
 
 // Scan writes only these fields, so a decision made during a long scan stays intact.
@@ -32,11 +35,12 @@ data class ScanMetadataRow(
     val name: String, val mime: String, val size: Long, val modified: Long,
     val hash: String?, val mediaUri: String?, val camera: Boolean,
     val available: Boolean, val ocrText: String, val scannedHash: String?,
-    val friendMatch: Boolean, val faceReview: Boolean, val dateHint: String?
+    val friendMatch: Boolean, val faceReview: Boolean, val dateHint: String?,
+    val visualHash: String?
 )
 
 fun ItemRow.scanMetadata() = ScanMetadataRow(id, name, mime, size, modified, hash,
-    mediaUri, camera, available, ocrText, scannedHash, friendMatch, faceReview, dateHint)
+    mediaUri, camera, available, ocrText, scannedHash, friendMatch, faceReview, dateHint, visualHash)
 
 @Entity(tableName = "membership", primaryKeys = ["collectionId", "itemId"],
     indices = [Index("itemId")])
@@ -69,6 +73,7 @@ interface LibraryDao {
     @Update fun updateItems(rows: List<ItemRow>)
     @Update(entity = ItemRow::class) fun updateScanMetadata(row: ScanMetadataRow)
     @Query("UPDATE items SET hash = :hash WHERE id = :id") fun setHash(id: Long, hash: String?)
+    @Query("UPDATE items SET visualHash = :hash WHERE id = :id") fun setVisualHash(id: Long, hash: String?)
     @Query("UPDATE items SET available = :available WHERE id = :id")
     fun setAvailable(id: Long, available: Boolean)
     @Query("UPDATE items SET available = 0, cleanupChoice = 'trashed' WHERE id = :id")
@@ -76,9 +81,10 @@ interface LibraryDao {
     @Query("UPDATE items SET cleanupChoice = 'keep' WHERE id = :id AND cleanupChoice = 'trashed'")
     fun markRestored(id: Long)
     @Query("""UPDATE items SET ocrText = :text, scannedHash = :stamp,
-        friendMatch = :friend, faceReview = :review, dateHint = :dateHint WHERE id = :id""")
+        friendMatch = :friend, faceReview = :review, dateHint = :dateHint,
+        visualHash = :visualHash WHERE id = :id""")
     fun setImageAnalysis(id: Long, text: String, stamp: String?, friend: Boolean,
-                         review: Boolean, dateHint: String?)
+                         review: Boolean, dateHint: String?, visualHash: String?)
     @Query("SELECT items.* FROM items JOIN membership ON items.id = membership.itemId WHERE membership.collectionId = :collectionId ORDER BY items.id")
     fun items(collectionId: Long): List<ItemRow>
     @Insert(onConflict = OnConflictStrategy.IGNORE) fun add(row: MembershipRow)
@@ -97,11 +103,18 @@ interface LibraryDao {
 }
 
 @Database(entities = [CollectionRow::class, ItemRow::class, MembershipRow::class,
-    SuggestionRow::class, CorrectionRow::class, SearchRow::class], version = 1, exportSchema = false)
+    SuggestionRow::class, CorrectionRow::class, SearchRow::class], version = 2, exportSchema = false)
 abstract class Library : RoomDatabase() {
     abstract fun dao(): LibraryDao
     companion object {
-        fun open(context: Context): Library = Room.databaseBuilder(context, Library::class.java, "gallery-keeper.db").build()
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE items ADD COLUMN visualHash TEXT")
+            }
+        }
+
+        fun open(context: Context): Library = Room.databaseBuilder(context,
+            Library::class.java, "gallery-keeper.db").addMigrations(MIGRATION_1_2).build()
     }
 }
 
@@ -122,8 +135,6 @@ object Categories {
     }
 
     fun pastDate(text: String): String? {
-        val match = Regex("""(?i)(?:valid until|expires|event date|departure date|travel date)\s*[:–-]?\s*(\d{4}-\d{2}-\d{2})\b""").find(text) ?: return null
-        val day = runCatching { java.time.LocalDate.parse(match.groupValues[1]) }.getOrNull() ?: return null
-        return if (day.isBefore(java.time.LocalDate.now())) "Past date: $day" else null
+        return TextInsights.pastEventHint(text)
     }
 }
