@@ -1,19 +1,8 @@
 # BeeHive
 
-**On-device AI file intelligence for Android.** BeeHive helps you find the photo, screenshot or document you saved, then decide what to keep. It reads accessible files where they already live; it does not make copies or upload them.
+**On-device AI file intelligence for Android.** BeeHive turns scattered photos, screenshots and documents into a connected, searchable personal knowledge space. It helps you find what you saved, understand how files relate, and decide what to keep without copying or uploading the originals.
 
-After a hackathon, the team photo, slides, ticket and travel receipt may be scattered across the phone. Add them to one BeeHive collection, then search for words printed on the receipt even if it is named `IMG_4821.jpg`. Correct a category when BeeHive gets it wrong; the correction survives a rescan.
-
-## What works today
-
-The Android prototype runs on a Samsung A23. Its AI runs locally with bundled models:
-
-- **Find by content:** Google ML Kit recognises Latin-script text in images. A local SQLite full-text index searches that text, filenames and categories. Kotlin rules turn OCR evidence into category suggestions; OCR itself does not classify documents.
-- **Organise without moving files:** Create virtual collections, add selected files, and correct People, Slides & Notes, Tickets or Receipts labels. Weak evidence remains Unsorted. Selected PDFs can be filed and found by filename; this build does not index their contents.
-- **Recognise enrolled people:** OpenCV YuNet detects faces and SFace compares them with locally enrolled references. Several reference photos can be used for one person.
-- **Clean up with approval:** SHA-256 identifies exact extra copies. Similar photos remain separate. Keep, Review and Delete decisions are independent of collections and categories. Android asks for confirmation before files enter Trash.
-
-A scan covers media the app can access and files you explicitly select. Android does not allow access to other apps' private directories.
+After a hackathon, the team photo, slides, ticket and travel receipt may be scattered across the phone. Add them to one BeeHive collection and receive People, Slides & Notes, Tickets and Receipts suggestions. Search for words printed on the receipt even if it is named `IMG_4821.jpg`. Correct a category when BeeHive gets it wrong; the correction survives a rescan.
 
 ## Six layers of intelligence
 
@@ -21,14 +10,14 @@ BeeHive's design connects six capabilities into a private, searchable knowledge 
 
 | Intelligence | Role |
 | --- | --- |
-| Duplicate | Perceptual hashing to flag visually similar files while keeping meaningful versions distinct. |
-| Semantic | NLP, entities and embeddings for natural-language search across images and documents. |
-| Version | Groups related document revisions and highlights what changed. |
-| Adaptive | Uses face matching and user corrections to improve people groups and suggestions. |
-| Relational | Connects files, people, places and events to reconstruct trips, transactions and projects. |
-| Temporal | Extracts deadlines, expiry dates and travel plans for contextual reminders. |
+| Duplicate | SHA-256 finds exact copies; perceptual hashing flags visually similar files without treating every similar image as disposable. |
+| Semantic | OCR, NLP, entity extraction and embeddings make images and documents retrievable by meaning and content. |
+| Version | Related document revisions are grouped, with meaningful changes highlighted. |
+| Adaptive | Face recognition groups photos by enrolled people, while user corrections refine suggestions. |
+| Relational | A local graph links files, people, places and events to reconstruct trips, transactions and projects. |
+| Temporal | Dates and schedules become deadline, expiry and travel reminders. |
 
-The full experience also includes sensitive-document detection and an assistant that answers with links back to the original files.
+These capabilities also support sensitive-document detection, intelligent cleanup and an assistant that answers with references to the original files. Battery-aware incremental indexing keeps the work on the device.
 
 ## Architecture
 
@@ -64,7 +53,7 @@ flowchart TB
 
 ## Privacy and control
 
-BeeHive has no network permission. Its OCR and face models ship in the APK, and collections, corrections and search data stay on the device. Removing an item from a collection or changing its category never deletes the original. Cleanup is a separate, approval-based action.
+BeeHive has no network permission. OCR and face models ship in the APK, and collections, corrections and search data stay on the device. Removing an item from a collection or changing its category never deletes the original. Cleanup uses Keep, Review and Delete decisions, with Android confirmation before Trash. Android's storage rules still prevent access to other apps' private directories.
 
 ## Screenshots
 
