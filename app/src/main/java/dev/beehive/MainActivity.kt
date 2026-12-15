@@ -174,8 +174,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             root.addView(this, LinearLayout.LayoutParams(-1, dp(42)))
         }
-        toolbar.addView(text("BH", 15f, BeeHiveStyle.BACKGROUND, true).apply {
-            gravity = Gravity.CENTER
+        toolbar.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_bee_mark_dark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            contentDescription = "BeeHive"
             background = BeeHiveStyle.shape(this@MainActivity, BeeHiveStyle.YELLOW, 12)
         }, LinearLayout.LayoutParams(dp(34), dp(34)))
         toolbar.addView(text("BEEHIVE", 14f, BeeHiveStyle.TEXT, true).apply {

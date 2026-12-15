@@ -113,22 +113,34 @@ BeeHive works within Android's storage permissions and access framework. It cann
 
 ## Architecture
 
-Solid paths are in the prototype. Dashed paths show the planned extensions.
+This is the target architecture for the submitted idea. The current APK implements the core flows listed in **Submitted Vision** above; the other branches are planned.
 
 ```mermaid
-flowchart LR
-    A[Accessible media and selected files] --> B[WorkManager indexer]
-    B --> C[SHA-256 duplicate check]
-    B --> D[ML Kit OCR and Kotlin rules]
-    B --> E[YuNet and SFace]
-    C --> F[(Room and SQLite FTS)]
-    D --> F
-    E --> F
-    F --> G[Collections, search and cleanup review]
-    G --> H[Android Trash confirmation]
-    B -.-> P[Perceptual hash, language and version analysis]
-    P -.-> Q[(Embeddings and knowledge graph)]
-    Q -.-> R[Assistant, event collections and reminders]
+flowchart TB
+    A["Accessible photos, screenshots and selected files<br/>Originals stay in place"] --> B["Battery-aware, on-device indexing"]
+
+    B --> D["1. Duplicate intelligence<br/>SHA-256 + perceptual similarity"]
+    B --> S["2. Semantic intelligence<br/>OCR + NLP + entities + embeddings"]
+    B --> V["3. Version intelligence<br/>Related revisions + meaningful changes"]
+    B --> P["4. Adaptive intelligence<br/>Face matching + user corrections"]
+
+    S --> R["5. Relational intelligence<br/>Files, people, places and events graph"]
+    P --> R
+    V --> R
+    S --> T["6. Temporal intelligence<br/>Deadlines, expiry dates and travel schedules"]
+
+    D --> I[("Private local index")]
+    S --> I
+    V --> I
+    P --> I
+    R --> I
+    T --> I
+
+    I --> C["Collections + natural-language search"]
+    I --> K["Keep / Review / Delete<br/>Approval-based cleanup"]
+    I --> Q["Source-linked assistant<br/>Sensitive-document alerts"]
+    T --> M["Contextual reminders"]
+    K --> X["Android Trash confirmation"]
 ```
 
 ---
@@ -166,11 +178,12 @@ The application bundles its required face models and configured text-recognition
 
 ## Screenshots
 
-Captured on the Samsung A23. The library uses an empty search result so no personal media appears.
+Captured on the Samsung A23 with real media. The library, Review and Delete screens show the current file list and cleanup decisions.
 
 <p>
   <img src="docs/screenshots/library.png" alt="BeeHive device library" width="260">
-  <img src="docs/screenshots/collection.png" alt="BeeHive new collection dialog" width="260">
+  <img src="docs/screenshots/review.png" alt="BeeHive Review tab" width="260">
+  <img src="docs/screenshots/delete.png" alt="BeeHive exact duplicate cleanup tab" width="260">
 </p>
 
 ---
@@ -213,7 +226,7 @@ If multiple Android devices are connected, configure `ADB_SERIAL` to select the 
 ./scripts/android.sh install
 ```
 
-The build script verifies the pinned face-recognition models before compilation. Required models and the configured Latin text-recognition model are bundled with the APK. Version 0.5 was built and installed on the Samsung A23 for the screenshots above.
+The build script verifies the pinned face-recognition models before compilation. Required models and the configured Latin text-recognition model are bundled with the APK. Version 0.6 was built and installed on the Samsung A23 for the screenshots above.
 
 Environment files, local SDK configurations, signing keys and build outputs are excluded from Git.
 
