@@ -2,7 +2,7 @@
 
 **On-device AI file intelligence for Android.** BeeHive turns scattered photos, screenshots and documents into a connected, searchable personal knowledge space. It helps you find what you saved, understand how files relate, and decide what to keep without copying or uploading the originals.
 
-After a hackathon, the team photo, slides, ticket and travel receipt may be scattered across the phone. Add them to one BeeHive collection and receive People, Slides & Notes, Tickets and Receipts suggestions. Search for words printed on the receipt even if it is named `IMG_4821.jpg`. Correct a category when BeeHive gets it wrong; the correction survives a rescan.
+A travel receipt shared on WhatsApp may be saved as `IMG_4821.jpg`. BeeHive lets you find it by words printed on the image. Add it to a hackathon collection alongside the team photo, slides and ticket; BeeHive suggests People, Slides & Notes, Tickets and Receipts labels. Correct a label when it gets one wrong, and the correction survives a rescan.
 
 ## Six layers of intelligence
 
@@ -57,7 +57,7 @@ BeeHive has no network permission. OCR and face models ship in the APK, and coll
 
 ## Screenshots
 
-Captured on the Samsung A23 with real media. They show the library and the current Review and Delete decisions.
+Captured on the Samsung A23 with real media. Thumbnails are blurred; the library and Review and Delete decisions remain visible.
 
 <p>
   <img src="docs/screenshots/library.png" alt="BeeHive device library" width="260">
