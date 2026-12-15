@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.0.21"
 }
 android {
-    namespace = "dev.gallerykeeper"
+    namespace = "dev.beehive"
     compileSdk = 35
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -12,11 +12,12 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     defaultConfig {
+        // Preserve the installed app's data and permissions across the BeeHive rename.
         applicationId = "dev.gallerykeeper"
         minSdk = 30
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
     }
 }
 dependencies {

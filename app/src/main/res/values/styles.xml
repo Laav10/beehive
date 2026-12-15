@@ -1,5 +1,5 @@
 <resources>
-    <style name="GalleryKeeperTheme" parent="android:style/Theme.Material.NoActionBar">
+    <style name="BeeHiveTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:colorAccent">#FFD438</item>
         <item name="android:statusBarColor">#090A09</item>
@@ -8,8 +8,8 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowBackground">#090A09</item>
     </style>
-    <style name="GalleryDialogMotion" parent="android:style/Animation.Dialog">
-        <item name="android:windowEnterAnimation">@anim/gallery_dialog_enter</item>
-        <item name="android:windowExitAnimation">@anim/gallery_dialog_exit</item>
+    <style name="BeeHiveDialogMotion" parent="android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/beehive_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/beehive_dialog_exit</item>
     </style>
 </resources>

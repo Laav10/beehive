@@ -6,7 +6,7 @@
 
 Our phones accumulate thousands of photos, screenshots, forwarded images, receipts and documents. Finding a particular piece of information often means scrolling through endless galleries, remembering filenames or manually opening files one by one.
 
-BeeHive addresses this problem by transforming scattered files into a searchable, organised collection. It combines on-device text recognition, face recognition, intelligent categorisation and safe duplicate detection to make personal file management easier.
+BeeHive addresses this problem by turning scattered files into a searchable personal knowledge space. The current Android prototype combines local text recognition, face recognition, category suggestions and exact duplicate detection. The broader intelligence described below is our hackathon direction.
 
 Unlike cloud-dependent solutions, BeeHive processes and indexes accessible files locally. Your original files remain in their existing locations, and your search data stays on your device.
 
@@ -25,16 +25,16 @@ Find files based on what they contain, not just what they are called.
 
 For example, imagine receiving a payment confirmation, an address or an important document as a WhatsApp image. Instead of scrolling through months of conversations or gallery entries, search for text visible in the image to locate it.
 
-### 2. Multilingual Text Recognition
+### 2. Text Recognition
 
-Images frequently contain information in different languages and scripts. BeeHive uses on-device OCR to extract text and make image content searchable.
+Images often contain information that a filename cannot reveal. BeeHive uses on-device OCR to make that text searchable.
 
 - Recognises text using bundled ML Kit text-recognition models.
-- Supports Latin and Devanagari script recognition where the corresponding recogniser is configured.
+- The current APK bundles the Latin-script recogniser. Other scripts, including Devanagari, are planned.
 - Makes text embedded in screenshots and photographs searchable.
 - Enables retrieval of information without manually opening individual images.
 
-This is particularly useful for multilingual users who receive documents, notices, receipts and forwarded messages in different scripts.
+Additional script recognisers can extend the same search flow in later builds.
 
 ### 3. On-Device Face Recognition
 
@@ -80,6 +80,21 @@ Safety guarantees:
 
 ---
 
+## Submitted Vision
+
+The finished BeeHive is designed around six kinds of intelligence:
+
+1. **Duplicate:** SHA-256 for exact copies and perceptual hashing for visually similar files, with versions kept distinct.
+2. **Semantic:** OCR, language processing, entity extraction and embeddings for natural-language retrieval across images and documents.
+3. **Version:** Related document revisions grouped with meaningful changes highlighted.
+4. **Adaptive:** Face-based people groups and suggestions that improve from user corrections.
+5. **Relational:** A local graph connecting files, people, places and events to reconstruct trips, transactions and projects.
+6. **Temporal:** Dates extracted from files to suggest deadlines, schedules, expiry reviews and reminders.
+
+Sensitive-document detection, battery-aware indexing and a conversational assistant with links to the original files are part of this direction. The prototype currently implements exact hashing, Latin-script OCR search, enrolled face matching, virtual collections and review suggestions. Perceptual similarity, embeddings, version comparison, the graph, reminders and the assistant are planned for later builds.
+
+---
+
 ## Privacy-First Architecture
 
 Privacy is a fundamental design decision in BeeHive, not an optional feature.
@@ -93,6 +108,28 @@ The application follows a local-first approach:
 - **No cloud dependency:** File discovery and organisation do not require uploading personal media to external services.
 
 BeeHive works within Android's storage permissions and access framework. It cannot access private directories belonging to other applications.
+
+---
+
+## Architecture
+
+Solid paths are in the prototype. Dashed paths show the planned extensions.
+
+```mermaid
+flowchart LR
+    A[Accessible media and selected files] --> B[WorkManager indexer]
+    B --> C[SHA-256 duplicate check]
+    B --> D[ML Kit OCR and Kotlin rules]
+    B --> E[YuNet and SFace]
+    C --> F[(Room and SQLite FTS)]
+    D --> F
+    E --> F
+    F --> G[Collections, search and cleanup review]
+    G --> H[Android Trash confirmation]
+    B -.-> P[Perceptual hash, language and version analysis]
+    P -.-> Q[(Embeddings and knowledge graph)]
+    Q -.-> R[Assistant, event collections and reminders]
+```
 
 ---
 
@@ -127,6 +164,17 @@ The application bundles its required face models and configured text-recognition
 
 ---
 
+## Screenshots
+
+Captured on the Samsung A23. The library uses an empty search result so no personal media appears.
+
+<p>
+  <img src="docs/screenshots/library.png" alt="BeeHive device library" width="260">
+  <img src="docs/screenshots/collection.png" alt="BeeHive new collection dialog" width="260">
+</p>
+
+---
+
 ## Build and Installation
 
 ### Prerequisites
@@ -134,7 +182,7 @@ The application bundles its required face models and configured text-recognition
 - JDK 17
 - Python 3
 - Android SDK with API 35
-- Android device with USB debugging enabled
+- Android device with USB or wireless debugging enabled
 
 ### 1. Clone the repository
 
@@ -165,7 +213,7 @@ If multiple Android devices are connected, configure `ADB_SERIAL` to select the 
 ./scripts/android.sh install
 ```
 
-The build script verifies the pinned face-recognition models before compilation. Required models and the configured Latin text-recognition model are bundled with the APK.
+The build script verifies the pinned face-recognition models before compilation. Required models and the configured Latin text-recognition model are bundled with the APK. Version 0.5 was built and installed on the Samsung A23 for the screenshots above.
 
 Environment files, local SDK configurations, signing keys and build outputs are excluded from Git.
 

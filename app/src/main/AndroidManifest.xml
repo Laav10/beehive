@@ -10,7 +10,9 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
-  <application android:label="Gallery Keeper" android:theme="@style/GalleryKeeperTheme" android:allowBackup="false">
+  <application android:label="BeeHive" android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher" android:theme="@style/BeeHiveTheme"
+      android:allowBackup="false">
     <service android:name="androidx.work.impl.foreground.SystemForegroundService"
         android:foregroundServiceType="dataSync|mediaProcessing" tools:node="merge" />
     <provider android:name="androidx.core.content.FileProvider"

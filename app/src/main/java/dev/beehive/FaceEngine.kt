@@ -1,4 +1,4 @@
-package dev.gallerykeeper
+package dev.beehive
 
 import android.content.Context
 import android.graphics.Bitmap

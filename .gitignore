@@ -6,6 +6,7 @@ local.properties
 !.env.example
 .kotlin/
 .idea/
+.vscode/
 *.iml
 *.apk
 *.aab

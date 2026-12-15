@@ -17,5 +17,5 @@ jobs:
       - run: ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: GalleryKeeper-debug
+          name: BeeHive-debug
           path: app/build/outputs/apk/debug/*.apk

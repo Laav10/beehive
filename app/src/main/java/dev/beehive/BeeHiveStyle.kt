@@ -1,4 +1,4 @@
-package dev.gallerykeeper
+package dev.beehive
 
 import android.animation.ValueAnimator
 import android.content.Context
@@ -14,7 +14,7 @@ import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 
-internal object GalleryStyle {
+internal object BeeHiveStyle {
     const val BACKGROUND = 0xFF090A09.toInt()
     const val SURFACE = 0xFF171815.toInt()
     const val SURFACE_HIGH = 0xFF20211C.toInt()
@@ -48,11 +48,11 @@ internal object GalleryStyle {
 }
 
 internal class GridBackground(context: Context) : Drawable() {
-    private val step = GalleryStyle.dp(context, 28).toFloat()
-    private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GalleryStyle.BACKGROUND }
+    private val step = BeeHiveStyle.dp(context, 28).toFloat()
+    private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BeeHiveStyle.BACKGROUND }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF242419.toInt()
-        strokeWidth = GalleryStyle.dp(context, 0.7).toFloat().coerceAtLeast(1f)
+        strokeWidth = BeeHiveStyle.dp(context, 0.7).toFloat().coerceAtLeast(1f)
     }
     private val intersection = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF343326.toInt() }
 
@@ -73,7 +73,7 @@ internal class GridBackground(context: Context) : Drawable() {
         while (dotX < bounds.right) {
             var dotY = bounds.top + step * 2
             while (dotY < bounds.bottom) {
-                canvas.drawCircle(dotX, dotY, GalleryStyle.dpFromStep(step), intersection)
+                canvas.drawCircle(dotX, dotY, BeeHiveStyle.dpFromStep(step), intersection)
                 dotY += step * 4
             }
             dotX += step * 4
@@ -87,4 +87,4 @@ internal class GridBackground(context: Context) : Drawable() {
     @Deprecated("Deprecated in Java") override fun getOpacity(): Int = PixelFormat.OPAQUE
 }
 
-private fun GalleryStyle.dpFromStep(step: Float): Float = (step / 28f).coerceAtLeast(1f)
+private fun BeeHiveStyle.dpFromStep(step: Float): Float = (step / 28f).coerceAtLeast(1f)

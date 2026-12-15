@@ -1,4 +1,4 @@
-package dev.gallerykeeper
+package dev.beehive
 
 import android.Manifest
 import android.app.Activity
@@ -152,10 +152,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        title = "Gallery Keeper"
+        title = "BeeHive"
         collectionId = ui.getLong("collection", 0L)
-        window.statusBarColor = GalleryStyle.BACKGROUND
-        window.navigationBarColor = GalleryStyle.BACKGROUND
+        window.statusBarColor = BeeHiveStyle.BACKGROUND
+        window.navigationBarColor = BeeHiveStyle.BACKGROUND
 
         val canvas = FrameLayout(this).apply { background = GridBackground(this@MainActivity) }
         val root = LinearLayout(this).apply {
@@ -174,23 +174,23 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             root.addView(this, LinearLayout.LayoutParams(-1, dp(42)))
         }
-        toolbar.addView(text("GK", 15f, GalleryStyle.BACKGROUND, true).apply {
+        toolbar.addView(text("BH", 15f, BeeHiveStyle.BACKGROUND, true).apply {
             gravity = Gravity.CENTER
-            background = GalleryStyle.shape(this@MainActivity, GalleryStyle.YELLOW, 12)
+            background = BeeHiveStyle.shape(this@MainActivity, BeeHiveStyle.YELLOW, 12)
         }, LinearLayout.LayoutParams(dp(34), dp(34)))
-        toolbar.addView(text("GALLERY KEEPER", 14f, GalleryStyle.TEXT, true).apply {
+        toolbar.addView(text("BEEHIVE", 14f, BeeHiveStyle.TEXT, true).apply {
             letterSpacing = 0.11f
             setPadding(dp(11), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         action("MENU", toolbar, false, 34) { showMenu(toolbar.getChildAt(2)) }
         space(root, 12)
 
-        heading = text("On this device", 25f, GalleryStyle.TEXT, true).apply {
+        heading = text("On this device", 25f, BeeHiveStyle.TEXT, true).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             root.addView(this)
         }
-        subheading = text("Your files stay where they are", 11f, GalleryStyle.MUTED).apply {
+        subheading = text("Your files stay where they are", 11f, BeeHiveStyle.MUTED).apply {
             setPadding(0, dp(5), 0, 0)
             root.addView(this)
         }
@@ -202,7 +202,7 @@ class MainActivity : Activity() {
         scopeButton = action("ON THIS DEVICE", sourceActions, false, 40, 1f) { showScopeMenu(scopeButton) }
         spaceHorizontal(sourceActions, 8)
         scanButton = action("SCAN DEVICE", sourceActions, true, 40) { scanDevice() }
-        progressLabel = text("", 11f, GalleryStyle.YELLOW).apply {
+        progressLabel = text("", 11f, BeeHiveStyle.YELLOW).apply {
             visibility = View.GONE
             setPadding(0, dp(10), 0, dp(4))
             root.addView(this)
@@ -210,11 +210,11 @@ class MainActivity : Activity() {
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             visibility = View.GONE
             max = 100
-            progressTintList = ColorStateList.valueOf(GalleryStyle.YELLOW)
-            progressBackgroundTintList = ColorStateList.valueOf(GalleryStyle.BORDER)
+            progressTintList = ColorStateList.valueOf(BeeHiveStyle.YELLOW)
+            progressBackgroundTintList = ColorStateList.valueOf(BeeHiveStyle.BORDER)
             root.addView(this, LinearLayout.LayoutParams(-1, dp(3)))
         }
-        status = text("", 11f, GalleryStyle.MUTED).apply {
+        status = text("", 11f, BeeHiveStyle.MUTED).apply {
             visibility = View.GONE
             setPadding(0, dp(8), 0, 0)
             root.addView(this)
@@ -224,19 +224,19 @@ class MainActivity : Activity() {
         val searchShell = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(12), 0)
-            background = GalleryStyle.shape(this@MainActivity, GalleryStyle.SURFACE, 14, GalleryStyle.BORDER)
+            background = BeeHiveStyle.shape(this@MainActivity, BeeHiveStyle.SURFACE, 14, BeeHiveStyle.BORDER)
             root.addView(this, LinearLayout.LayoutParams(-1, dp(45)))
         }
         searchShell.addView(ImageView(this).apply {
             setImageResource(android.R.drawable.ic_menu_search)
-            imageTintList = ColorStateList.valueOf(GalleryStyle.YELLOW)
+            imageTintList = ColorStateList.valueOf(BeeHiveStyle.YELLOW)
         }, LinearLayout.LayoutParams(dp(22), dp(22)))
         search = EditText(this).apply {
             hint = "Search files, labels or recognised text"
             setSingleLine()
             textSize = 14f
-            setTextColor(GalleryStyle.TEXT)
-            setHintTextColor(GalleryStyle.MUTED)
+            setTextColor(BeeHiveStyle.TEXT)
+            setHintTextColor(BeeHiveStyle.MUTED)
             setPadding(dp(10), 0, 0, 0)
             background = null
             searchShell.addView(this, LinearLayout.LayoutParams(0, -1, 1f))
@@ -251,12 +251,12 @@ class MainActivity : Activity() {
         }
         space(root, 10)
         tabs = LinearLayout(this).apply {
-            background = GalleryStyle.shape(this@MainActivity, GalleryStyle.SURFACE, 13, GalleryStyle.BORDER)
+            background = BeeHiveStyle.shape(this@MainActivity, BeeHiveStyle.SURFACE, 13, BeeHiveStyle.BORDER)
             setPadding(dp(3), dp(3), dp(3), dp(3))
             root.addView(this)
         }
         for (value in Bin.entries) {
-            val tab = text(value.name, 11f, GalleryStyle.MUTED, true).apply {
+            val tab = text(value.name, 11f, BeeHiveStyle.MUTED, true).apply {
                 gravity = Gravity.CENTER
                 letterSpacing = 0.04f
                 setOnClickListener {
@@ -284,7 +284,7 @@ class MainActivity : Activity() {
             visibility = View.GONE
             root.addView(this)
         }
-        selectedLabel = text("0 selected", 12f, GalleryStyle.MUTED, true)
+        selectedLabel = text("0 selected", 12f, BeeHiveStyle.MUTED, true)
         deleteBar.addView(selectedLabel, LinearLayout.LayoutParams(0, -2, 1f))
         selectAllButton = action("SELECT ALL", deleteBar, false, 34) { toggleSelectAll() }
         spaceHorizontal(deleteBar, 7)
@@ -302,7 +302,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(20))
         }
         body.addView(list, FrameLayout.LayoutParams(-1, -1))
-        empty = text("", 14f, GalleryStyle.MUTED).apply {
+        empty = text("", 14f, BeeHiveStyle.MUTED).apply {
             gravity = Gravity.CENTER
             setPadding(dp(25), dp(25), dp(25), dp(25))
             visibility = View.GONE
@@ -317,7 +317,7 @@ class MainActivity : Activity() {
         scanWork.observeForever(scanObserver)
     }
 
-    private fun dp(value: Number) = GalleryStyle.dp(this, value)
+    private fun dp(value: Number) = BeeHiveStyle.dp(this, value)
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = value
         textSize = size
@@ -333,13 +333,13 @@ class MainActivity : Activity() {
     }
     private fun action(label: String, parent: LinearLayout, filled: Boolean, height: Int,
                        weight: Float = 0f, click: () -> Unit): TextView {
-        val view = text(label, 11f, if (filled) GalleryStyle.BACKGROUND else GalleryStyle.YELLOW, true).apply {
+        val view = text(label, 11f, if (filled) BeeHiveStyle.BACKGROUND else BeeHiveStyle.YELLOW, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.04f
             setPadding(dp(14), 0, dp(14), 0)
-            background = GalleryStyle.ripple(this@MainActivity,
-                if (filled) GalleryStyle.YELLOW else GalleryStyle.SURFACE, 11,
-                if (filled) null else GalleryStyle.BORDER)
+            background = BeeHiveStyle.ripple(this@MainActivity,
+                if (filled) BeeHiveStyle.YELLOW else BeeHiveStyle.SURFACE, 11,
+                if (filled) null else BeeHiveStyle.BORDER)
             setOnClickListener { if (activeTasks == 0) click() }
             setOnTouchListener { v, event ->
                 when (event.actionMasked) {
@@ -360,11 +360,11 @@ class MainActivity : Activity() {
     private fun showDialog(dialog: AlertDialog) {
         dialog.show()
         dialog.window?.let { window ->
-            window.setBackgroundDrawable(GalleryStyle.shape(this, GalleryStyle.SURFACE, 18, GalleryStyle.BORDER))
-            window.attributes = window.attributes.apply { windowAnimations = R.style.GalleryDialogMotion }
+            window.setBackgroundDrawable(BeeHiveStyle.shape(this, BeeHiveStyle.SURFACE, 18, BeeHiveStyle.BORDER))
+            window.attributes = window.attributes.apply { windowAnimations = R.style.BeeHiveDialogMotion }
         }
         for (button in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL))
-            dialog.getButton(button)?.setTextColor(GalleryStyle.YELLOW)
+            dialog.getButton(button)?.setTextColor(BeeHiveStyle.YELLOW)
     }
     private fun work(message: String, task: () -> Unit) {
         activeTasks++
@@ -562,7 +562,7 @@ class MainActivity : Activity() {
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Scan shared storage")
-            .setMessage("Android needs one-time All files access to include Downloads and documents. Gallery Keeper reads files in place and does not copy them. Files without Android Trash support stay in Review.")
+            .setMessage("Android needs one-time All files access to include Downloads and documents. BeeHive reads files in place and does not copy them. Files without Android Trash support stay in Review.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Open settings") { _, _ ->
                 val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -924,9 +924,9 @@ class MainActivity : Activity() {
             val tab = tabs.getChildAt(index) as TextView
             val selected = value == bin
             tab.text = "${value.name}  ${counts[value] ?: 0}"
-            tab.background = GalleryStyle.shape(this,
-                if (selected) GalleryStyle.YELLOW else GalleryStyle.SURFACE, 10)
-            tab.setTextColor(if (selected) GalleryStyle.BACKGROUND else GalleryStyle.MUTED)
+            tab.background = BeeHiveStyle.shape(this,
+                if (selected) BeeHiveStyle.YELLOW else BeeHiveStyle.SURFACE, 10)
+            tab.setTextColor(if (selected) BeeHiveStyle.BACKGROUND else BeeHiveStyle.MUTED)
         }
     }
 
@@ -1053,16 +1053,16 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(9), dp(7), dp(8), dp(7))
-                background = GalleryStyle.ripple(this@MainActivity,
-                    GalleryStyle.SURFACE, 3)
+                background = BeeHiveStyle.ripple(this@MainActivity,
+                    BeeHiveStyle.SURFACE, 3)
                 layoutParams = RecyclerView.LayoutParams(-1, dp(76)).apply { bottomMargin = dp(1) }
             }
             val thumb = FrameLayout(this@MainActivity).apply {
                 clipToOutline = true
-                background = GalleryStyle.shape(this@MainActivity, GalleryStyle.SURFACE_HIGH, 10)
+                background = BeeHiveStyle.shape(this@MainActivity, BeeHiveStyle.SURFACE_HIGH, 10)
             }
             row.addView(thumb, LinearLayout.LayoutParams(dp(50), dp(50)))
-            val placeholder = text("FILE", 10f, GalleryStyle.YELLOW, true).apply { gravity = Gravity.CENTER }
+            val placeholder = text("FILE", 10f, BeeHiveStyle.YELLOW, true).apply { gravity = Gravity.CENTER }
             thumb.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
             val photo = ImageView(this@MainActivity).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -1074,16 +1074,16 @@ class MainActivity : Activity() {
                 setPadding(dp(12), 0, dp(5), 0)
             }
             row.addView(description, LinearLayout.LayoutParams(0, -2, 1f))
-            val title = text("", 14f, GalleryStyle.TEXT, true).apply {
+            val title = text("", 14f, BeeHiveStyle.TEXT, true).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.MIDDLE
             }
-            val meta = text("", 11f, GalleryStyle.MUTED).apply {
+            val meta = text("", 11f, BeeHiveStyle.MUTED).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, dp(5), 0, 0)
             }
-            val label = text("", 10f, GalleryStyle.YELLOW).apply {
+            val label = text("", 10f, BeeHiveStyle.YELLOW).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, dp(4), 0, 0)
@@ -1092,11 +1092,11 @@ class MainActivity : Activity() {
             description.addView(meta)
             description.addView(label)
             val checkbox = CheckBox(this@MainActivity).apply {
-                buttonTintList = ColorStateList.valueOf(GalleryStyle.YELLOW)
+                buttonTintList = ColorStateList.valueOf(BeeHiveStyle.YELLOW)
                 visibility = View.GONE
             }
             row.addView(checkbox, LinearLayout.LayoutParams(dp(44), dp(52)))
-            val more = text("⋮", 22f, GalleryStyle.MUTED, true).apply {
+            val more = text("⋮", 22f, BeeHiveStyle.MUTED, true).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "More options"
             }
@@ -1137,7 +1137,7 @@ class MainActivity : Activity() {
             }
             holder.itemView.setOnClickListener { detail(card) }
             holder.more.setOnClickListener { showItemMenu(card, holder.more) }
-            if (position < 7 && animatedIds.add(item.id)) GalleryStyle.enter(holder.itemView, position)
+            if (position < 7 && animatedIds.add(item.id)) BeeHiveStyle.enter(holder.itemView, position)
         }
     }
 
@@ -1202,14 +1202,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
         }
-        body.addView(text(card.reason, 12f, GalleryStyle.YELLOW))
+        body.addView(text(card.reason, 12f, BeeHiveStyle.YELLOW))
         space(body, 7)
         body.addView(text("${dateLabel(item.modified)}  ·  ${sizeLabel(item.size)}  ·  ${formatLabel(item.mime)}",
-            12f, GalleryStyle.MUTED))
+            12f, BeeHiveStyle.MUTED))
         val folder = item.mediaUri?.let { field(Uri.parse(it), MediaStore.MediaColumns.RELATIVE_PATH) }
             ?: if (Uri.parse(item.uri).scheme == "file")
                 File(Uri.parse(item.uri).path.orEmpty()).parent else "Selected document"
-        body.addView(text(folder ?: "Location unavailable", 11f, GalleryStyle.MUTED).apply {
+        body.addView(text(folder ?: "Location unavailable", 11f, BeeHiveStyle.MUTED).apply {
             setPadding(0, dp(6), 0, 0)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.MIDDLE
@@ -1219,7 +1219,7 @@ class MainActivity : Activity() {
             val preview = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 clipToOutline = true
-                background = GalleryStyle.shape(this@MainActivity, GalleryStyle.SURFACE_HIGH, 12)
+                background = BeeHiveStyle.shape(this@MainActivity, BeeHiveStyle.SURFACE_HIGH, 12)
             }
             body.addView(preview, LinearLayout.LayoutParams(-1, dp(205)))
             thumbnails.execute {
@@ -1230,15 +1230,15 @@ class MainActivity : Activity() {
             }
         }
         space(body, 16)
-        body.addView(text("CATEGORIES", 10f, GalleryStyle.MUTED, true).apply {
+        body.addView(text("CATEGORIES", 10f, BeeHiveStyle.MUTED, true).apply {
             letterSpacing = 0.13f
         })
         for (category in Categories.all) {
             body.addView(CheckBox(this).apply {
                 text = category
                 textSize = 14f
-                setTextColor(GalleryStyle.TEXT)
-                buttonTintList = ColorStateList.valueOf(GalleryStyle.YELLOW)
+                setTextColor(BeeHiveStyle.TEXT)
+                buttonTintList = ColorStateList.valueOf(BeeHiveStyle.YELLOW)
                 isChecked = category in card.labels
                 setOnCheckedChangeListener { _, checked ->
                     work("Saving category…") {
