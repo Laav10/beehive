@@ -676,9 +676,14 @@ class MainActivity : Activity() {
     private fun inspect(uri: Uri): ItemRow {
         val media = runCatching { MediaStore.getMediaUri(this, uri) }.getOrNull()
         val path = media?.let { field(it, MediaStore.MediaColumns.RELATIVE_PATH) }
+        val name = field(uri, OpenableColumns.DISPLAY_NAME) ?: "Selected file"
+        val providedMime = contentResolver.getType(uri)
+        val guessedMime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+            name.substringAfterLast('.', "").lowercase(Locale.ROOT))
         return ItemRow(uri = uri.toString(),
-            name = field(uri, OpenableColumns.DISPLAY_NAME) ?: "Selected file",
-            mime = contentResolver.getType(uri) ?: "application/octet-stream",
+            name = name,
+            mime = if (providedMime.isNullOrBlank() || providedMime == "application/octet-stream")
+                guessedMime ?: providedMime ?: "application/octet-stream" else providedMime,
             size = field(uri, OpenableColumns.SIZE)?.toLongOrNull() ?: -1,
             modified = field(uri, "last_modified")?.toLongOrNull() ?: -1,
             mediaUri = media?.toString(),
@@ -751,13 +756,18 @@ class MainActivity : Activity() {
                     dao.setAvailable(old.id, false)
                     continue
                 }
+                val pdf = current.mime == "application/pdf"
                 val stamp = if (current.size >= 0 && current.modified >= 0)
-                    "scan:${current.size}:${current.modified}" else digest
+                    "${if (pdf) "pdf-ocr-v1" else "scan"}:${current.size}:${current.modified}"
+                    else if (pdf) "pdf-ocr-v1:$digest" else digest
                 val changed = old.scannedHash != stamp ||
                     (old.hash != null && old.hash != digest)
                 val image = current.mime.startsWith("image/")
                 val ocrResult = if (image && changed) runCatching { ocr(uri) } else null
-                val words = ocrResult?.getOrNull()?.first ?: if (changed) "" else old.ocrText
+                val pdfResult = if (pdf && changed) runCatching { PdfText.read(this, uri, reader) }
+                    else null
+                val words = ocrResult?.getOrNull()?.first ?: pdfResult?.getOrNull()
+                    ?: if (changed) "" else old.ocrText
                 val visualHash = if (image) ocrResult?.getOrNull()?.second
                     ?: if (changed || old.visualHash == null)
                         VisualSimilarity.fingerprint(this, uri) else old.visualHash
@@ -771,7 +781,8 @@ class MainActivity : Activity() {
                 val row = old.copy(name = current.name, mime = current.mime, size = current.size,
                     modified = current.modified, mediaUri = current.mediaUri ?: old.mediaUri,
                     camera = current.camera || old.camera, available = true, hash = digest,
-                    ocrText = words, scannedHash = if (ocrResult?.isFailure == true) null else stamp,
+                    ocrText = words, scannedHash = if (ocrResult?.isFailure == true ||
+                        pdfResult?.isFailure == true) null else stamp,
                     friendMatch = matched,
                     faceReview = faces?.let { it.isNotEmpty() && !matched } ?: (old.faceReview && !changed),
                     dateHint = Categories.pastDate(words), visualHash = visualHash)
@@ -1311,6 +1322,7 @@ class MainActivity : Activity() {
         }
         if (item.ocrText.length >= 80)
             decision("FIND RELATED VERSION", false) { findRelatedVersion(item) }
+        decision("RELATED FILES", false) { showRelatedFiles(item) }
         decision("OPEN ORIGINAL", false) { openItem(item) }
         val scroll = android.widget.ScrollView(this).apply { addView(body) }
         val builder = AlertDialog.Builder(this).setTitle(item.name).setView(scroll)
@@ -1362,6 +1374,41 @@ class MainActivity : Activity() {
                     .setNegativeButton("Close", null)
                     .setPositiveButton("Open related file") { _, _ -> openItem(match.item) }
                     .create())
+            }
+        }
+    }
+
+    private fun showRelatedFiles(item: ItemRow) {
+        work("Finding connected files…") {
+            val items = dao.allItems()
+            val memberships = HashMap<Long, MutableMap<Long, String>>()
+            for (collection in dao.collections()) {
+                for (memberId in dao.membershipIds(collection.id)) {
+                    memberships.getOrPut(memberId) { HashMap() }[collection.id] = collection.name
+                }
+            }
+            val suggestions = dao.allSuggestions().groupBy { it.itemId }
+            val corrections = dao.allCorrections().groupBy { it.itemId }
+            val contexts = items.map { candidate ->
+                val categories = suggestions[candidate.id].orEmpty()
+                    .mapTo(mutableSetOf()) { it.category }
+                for (choice in corrections[candidate.id].orEmpty()) {
+                    if (choice.included) categories += choice.category else categories -= choice.category
+                }
+                RelatedContext(candidate, memberships[candidate.id].orEmpty(), categories)
+            }
+            val related = RelatedFiles.find(item.id, contexts)
+            runOnUiThread {
+                if (related.isEmpty()) {
+                    showStatus("No strongly related files found")
+                    return@runOnUiThread
+                }
+                val labels = related.map { match ->
+                    "${match.item.name}\n${match.reasons.joinToString(" · ")}"
+                }.toTypedArray()
+                showDialog(AlertDialog.Builder(this).setTitle("Related files")
+                    .setItems(labels) { _, index -> openItem(related[index].item) }
+                    .setNegativeButton("Close", null).create())
             }
         }
     }

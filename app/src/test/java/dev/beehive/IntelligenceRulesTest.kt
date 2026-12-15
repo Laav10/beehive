@@ -57,4 +57,24 @@ class IntelligenceRulesTest {
             listOf(changed.copy(hash = "same"))))
         assertNull(DocumentVersions.find(source, listOf(changed.copy(ocrText = original))))
     }
+
+    @Test fun relatedFilesNeedStrongSharedEvidence() {
+        val source = ItemRow(id = 1, uri = "content://one", name = "ticket.jpg",
+            mime = "image/jpeg", ocrText = "PNR AB12345")
+        val sameBooking = ItemRow(id = 2, uri = "content://two", name = "receipt.jpg",
+            mime = "image/jpeg", ocrText = "Booking reference AB12345")
+        val sameCollection = ItemRow(id = 3, uri = "content://three", name = "photo.jpg",
+            mime = "image/jpeg")
+        val sameCategory = ItemRow(id = 4, uri = "content://four", name = "other.jpg",
+            mime = "image/jpeg")
+        val contexts = listOf(
+            RelatedContext(source, mapOf(10L to "Bengaluru Hackathon"), setOf("Tickets")),
+            RelatedContext(sameBooking),
+            RelatedContext(sameCollection, mapOf(10L to "Bengaluru Hackathon")),
+            RelatedContext(sameCategory, categories = setOf("Tickets"))
+        )
+        val results = RelatedFiles.find(1, contexts)
+        assertEquals(listOf(2L, 3L), results.map { it.item.id })
+        assertTrue(results.first().reasons.any { "AB12345" in it })
+    }
 }

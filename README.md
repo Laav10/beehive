@@ -78,4 +78,4 @@ cp .env.example .env
 ./scripts/android.sh install
 ```
 
-The build script verifies the pinned YuNet and SFace model files. [Engineering notes](docs/ENGINEERING.md) describe the local index and cleanup safeguards. `.env`, local SDK settings, signing keys and build outputs are excluded from Git.
+The build script verifies the pinned YuNet and SFace model files. [Engineering notes](docs/ENGINEERING.md) describe the local index and cleanup safeguards; the [AI build plan](docs/AI_PLAN.md) lists the device checks. `.env`, local SDK settings, signing keys and build outputs are excluded from Git.
