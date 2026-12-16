@@ -6,6 +6,8 @@ A travel receipt shared on WhatsApp may be saved as `IMG_4821.jpg`. BeeHive lets
 
 ![A WhatsApp receipt is read locally and found by its printed words](docs/figures/receipt-flow.svg)
 
+BeeHive can keep multiple photos, screenshots and selected PDFs in one virtual collection. It indexes filenames and recognised text so a slide, ticket and receipt can be found separately without moving or copying their originals. For selected PDFs, it reads the first 12 pages for search.
+
 ## Six layers of intelligence
 
 BeeHive's design connects six capabilities into a private, searchable knowledge space:
@@ -22,6 +24,12 @@ BeeHive's design connects six capabilities into a private, searchable knowledge 
 | Temporal | Dates and schedules become deadline, expiry and travel reminders. |
 
 These capabilities also support sensitive-document detection, intelligent cleanup and an assistant that answers with references to the original files. Battery-aware incremental indexing keeps the work on the device.
+
+## Recognising people
+
+Enrol someone with a clear reference photo. YuNet locates faces and SFace compares each one with that person's saved references. BeeHive suggests confident matches, leaves uncertain ones for review, and keeps your confirm or reject decision on later scans. Confirming a single-face photo adds a local reference; a group-photo confirmation labels the photo without guessing which face to learn.
+
+![Face detection, local matching, user correction, and adaptive references](docs/figures/face-recognition.svg)
 
 ## Architecture
 

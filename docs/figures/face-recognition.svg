@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="382" viewBox="0 0 1200 382" role="img" aria-labelledby="title desc">
+  <title id="title">BeeHive face recognition and correction flow</title>
+  <desc id="desc">YuNet detects faces, SFace compares embeddings with locally enrolled references, then the user confirms or rejects a suggested person. A confirmed single-face photo can improve future matching.</desc>
+  <rect width="1200" height="382" rx="28" fill="#0D0D0B"/>
+  <defs><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#28271F" stroke-width="1"/></pattern></defs>
+  <rect width="1200" height="382" rx="28" fill="url(#grid)"/>
+  <text x="48" y="58" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="4" fill="#F6D649">PEOPLE  /  LOCAL FACE MATCHING</text>
+  <g font-family="Arial, sans-serif">
+    <rect x="48" y="95" width="246" height="172" rx="17" fill="#1A1A16" stroke="#494333"/>
+    <text x="70" y="128" font-size="15" font-weight="700" fill="#F6D649">01  DETECT</text>
+    <circle cx="171" cy="183" r="31" fill="none" stroke="#F6D649" stroke-width="3"/>
+    <path d="M148 219q23 20 46 0" fill="none" stroke="#F6D649" stroke-width="3"/>
+    <rect x="132" y="143" width="78" height="90" rx="12" fill="none" stroke="#877D53" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="70" y="248" font-size="14" fill="#CBC5B5">YuNet finds each face</text>
+    <path d="M307 181h31m-10-9 10 9-10 9" fill="none" stroke="#F6D649" stroke-width="3"/>
+    <rect x="351" y="95" width="246" height="172" rx="17" fill="#1A1A16" stroke="#494333"/>
+    <text x="373" y="128" font-size="15" font-weight="700" fill="#F6D649">02  COMPARE</text>
+    <text x="373" y="173" font-size="22" font-weight="700" fill="#F6F3E8">SFace</text>
+    <text x="373" y="202" font-size="15" fill="#CBC5B5">Local reference embeddings</text>
+    <text x="373" y="231" font-size="14" fill="#A79F89">Confident / uncertain</text>
+    <path d="M610 181h31m-10-9 10 9-10 9" fill="none" stroke="#F6D649" stroke-width="3"/>
+    <rect x="654" y="95" width="246" height="172" rx="17" fill="#1A1A16" stroke="#494333"/>
+    <text x="676" y="128" font-size="15" font-weight="700" fill="#F6D649">03  DECIDE</text>
+    <text x="676" y="173" font-size="22" font-weight="700" fill="#F6F3E8">Confirm or reject</text>
+    <text x="676" y="202" font-size="15" fill="#CBC5B5">Your choice survives rescan</text>
+    <text x="676" y="231" font-size="14" fill="#A79F89">Uncertain faces stay in Review</text>
+    <path d="M913 181h31m-10-9 10 9-10 9" fill="none" stroke="#F6D649" stroke-width="3"/>
+    <rect x="957" y="95" width="195" height="172" rx="17" fill="#F6D649"/>
+    <text x="979" y="128" font-size="15" font-weight="700" fill="#403923">04  ADAPT</text>
+    <text x="979" y="173" font-size="20" font-weight="700" fill="#15140D">Learn locally</text>
+    <text x="979" y="202" font-size="14" fill="#403923">Confirmed single-face</text>
+    <text x="979" y="224" font-size="14" fill="#403923">photo adds a reference</text>
+  </g>
+  <path d="M1054 281v38H474v-38" fill="none" stroke="#8D8249" stroke-width="2" stroke-dasharray="7 6"/>
+  <path d="m467 291 7-10 7 10" fill="none" stroke="#8D8249" stroke-width="2"/>
+  <text x="572" y="342" font-family="Arial, sans-serif" font-size="14" fill="#CBC5B5">Future scans compare against the updated local references</text>
+</svg>
