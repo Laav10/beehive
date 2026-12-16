@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="344" viewBox="0 0 1200 344" role="img" aria-labelledby="title desc">
   <title id="title">Finding a buried WhatsApp receipt before a reimbursement deadline</title>
-  <desc id="desc">An Airport Express receipt buried in WhatsApp images is indexed by its printed words and found through local search.</desc>
+  <desc id="desc">An auto fare receipt from Bengaluru is buried in WhatsApp images, indexed by its printed words, and found through local search.</desc>
   <rect width="1200" height="344" rx="28" fill="#0D0D0B"/>
   <defs><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#28271F" stroke-width="1"/></pattern></defs>
   <rect width="1200" height="344" rx="28" fill="url(#grid)"/>
@@ -14,13 +14,13 @@
     <path d="M367 186h37m-12-9 12 9-12 9" fill="none" stroke="#F6D649" stroke-width="3"/>
     <rect x="417" y="94" width="336" height="185" rx="17" fill="#1A1A16" stroke="#494333"/>
     <text x="439" y="130" font-size="15" font-weight="700" fill="#F6D649">02  READ AND ORGANISE LOCALLY</text>
-    <text x="439" y="169" font-size="22" font-weight="700" fill="#F6F3E8">Airport Express</text>
+    <text x="439" y="169" font-size="22" font-weight="700" fill="#F6F3E8">Auto fare</text>
     <text x="439" y="201" font-size="16" fill="#CBC5B5">OCR text  ·  Receipts</text>
     <text x="439" y="232" font-size="14" fill="#A79F89">Bengaluru Hackathon collection</text>
     <path d="M766 186h37m-12-9 12 9-12 9" fill="none" stroke="#F6D649" stroke-width="3"/>
     <rect x="816" y="94" width="336" height="185" rx="17" fill="#F6D649"/>
     <text x="838" y="130" font-size="15" font-weight="700" fill="#403923">03  FIND IT WHEN NEEDED</text>
-    <text x="838" y="169" font-size="22" font-weight="700" fill="#15140D">Search “Airport Express”</text>
+    <text x="838" y="169" font-size="22" font-weight="700" fill="#15140D">Search “auto fare”</text>
     <text x="838" y="201" font-size="16" fill="#403923">Receipt appears in results</text>
     <text x="838" y="232" font-size="14" fill="#5B5233">Open the original in time</text>
   </g>

@@ -2,7 +2,7 @@
 
 **On-device AI file intelligence for Android.** BeeHive turns scattered photos, screenshots and documents into a connected, searchable personal knowledge space. It helps you find what you saved, understand how files relate, and decide what to keep without copying or uploading the originals.
 
-Your hackathon reimbursement is due tonight, but the Airport Express receipt is buried among WhatsApp images. Search “Airport Express” and BeeHive finds it by the words on the receipt. The same collection holds your team photo, slides and ticket, ready when you need them. BeeHive suggests categories for each file, and your corrections survive a rescan.
+Your hackathon reimbursement is due tonight, but the auto fare receipt from Bengaluru is buried among WhatsApp images. Search “auto fare” and BeeHive finds it by the words on the receipt. The same collection holds your team photo, slides and ticket, ready when you need them. BeeHive suggests categories for each file, and your corrections survive a rescan.
 
 ![A buried WhatsApp receipt is found in time for reimbursement](docs/figures/receipt-flow.svg)
 
