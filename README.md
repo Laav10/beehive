@@ -42,7 +42,9 @@ flowchart TB
     B --> D["1. Duplicate intelligence<br/>SHA-256 + perceptual similarity"]
     B --> S["2. Semantic intelligence<br/>OCR + NLP + entities + embeddings"]
     B --> V["3. Version intelligence<br/>Related revisions + meaningful changes"]
-    B --> P["4. Adaptive intelligence<br/>Face matching + user corrections"]
+    B --> P["4. Adaptive intelligence<br/>YuNet + SFace person matching"]
+    P --> F["Confirm or reject a person<br/>Correction persists across rescans"]
+    F -. "Confirmed single-face photo adds a reference" .-> P
 
     S --> R["5. Relational intelligence<br/>Files, people, places and events graph"]
     P --> R
@@ -53,6 +55,7 @@ flowchart TB
     S --> I
     V --> I
     P --> I
+    F --> I
     R --> I
     T --> I
 
@@ -61,6 +64,22 @@ flowchart TB
     I --> Q["Source-linked assistant<br/>Sensitive-document alerts"]
     T --> M["Contextual reminders"]
     K --> X["Android Trash confirmation"]
+
+    classDef source fill:#292820,stroke:#9C8C4D,color:#FFF8DC,stroke-width:2px;
+    classDef capability fill:#222119,stroke:#D6B839,color:#FFF8DC,stroke-width:2px;
+    classDef adaptive fill:#F6D649,stroke:#B78C1F,color:#17150D,stroke-width:3px;
+    classDef feedback fill:#FFF1AA,stroke:#B78C1F,color:#17150D,stroke-width:2px;
+    classDef index fill:#F6D649,stroke:#B78C1F,color:#17150D,stroke-width:3px;
+    classDef result fill:#333127,stroke:#D6B839,color:#FFF8DC,stroke-width:2px;
+    classDef safety fill:#75551F,stroke:#F6D649,color:#FFFFFF,stroke-width:2px;
+    class A,B source;
+    class D,S,V,R,T capability;
+    class P adaptive;
+    class F feedback;
+    class I index;
+    class C,K,Q,M result;
+    class X safety;
+    linkStyle default stroke:#B78C1F,stroke-width:2px;
 ```
 
 ## Privacy and control
