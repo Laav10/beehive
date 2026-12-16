@@ -26,7 +26,8 @@ data class ItemRow(
     val faceReview: Boolean = false,
     val dateHint: String? = null,
     val cleanupChoice: String = "",
-    val visualHash: String? = null
+    val visualHash: String? = null,
+    val faceStamp: String? = null
 )
 
 // Scan writes only these fields, so a decision made during a long scan stays intact.
@@ -36,11 +37,12 @@ data class ScanMetadataRow(
     val hash: String?, val mediaUri: String?, val camera: Boolean,
     val available: Boolean, val ocrText: String, val scannedHash: String?,
     val friendMatch: Boolean, val faceReview: Boolean, val dateHint: String?,
-    val visualHash: String?
+    val visualHash: String?, val faceStamp: String?
 )
 
 fun ItemRow.scanMetadata() = ScanMetadataRow(id, name, mime, size, modified, hash,
-    mediaUri, camera, available, ocrText, scannedHash, friendMatch, faceReview, dateHint, visualHash)
+    mediaUri, camera, available, ocrText, scannedHash, friendMatch, faceReview, dateHint,
+    visualHash, faceStamp)
 
 @Entity(tableName = "membership", primaryKeys = ["collectionId", "itemId"],
     indices = [Index("itemId")])
@@ -66,7 +68,7 @@ interface LibraryDao {
     @Query("SELECT * FROM items WHERE mediaUri = :uri LIMIT 1") fun itemByMediaUri(uri: String): ItemRow?
     @Query("SELECT * FROM items ORDER BY id") fun allItems(): List<ItemRow>
     @Query("SELECT itemId FROM membership WHERE collectionId = :collectionId") fun membershipIds(collectionId: Long): List<Long>
-    @Query("UPDATE items SET scannedHash = NULL WHERE mime LIKE 'image/%'") fun invalidateImageScans()
+    @Query("UPDATE items SET faceStamp = NULL WHERE mime LIKE 'image/%'") fun invalidateFaceScans()
     @Insert fun insertItem(row: ItemRow): Long
     @Insert fun insertItems(rows: List<ItemRow>): List<Long>
     @Update fun updateItem(row: ItemRow)
@@ -74,6 +76,8 @@ interface LibraryDao {
     @Update(entity = ItemRow::class) fun updateScanMetadata(row: ScanMetadataRow)
     @Query("UPDATE items SET hash = :hash WHERE id = :id") fun setHash(id: Long, hash: String?)
     @Query("UPDATE items SET visualHash = :hash WHERE id = :id") fun setVisualHash(id: Long, hash: String?)
+    @Query("UPDATE items SET friendMatch = :matched, faceReview = :review WHERE id = :id")
+    fun setFaceState(id: Long, matched: Boolean, review: Boolean)
     @Query("UPDATE items SET available = :available WHERE id = :id")
     fun setAvailable(id: Long, available: Boolean)
     @Query("UPDATE items SET available = 0, cleanupChoice = 'trashed' WHERE id = :id")
@@ -82,9 +86,9 @@ interface LibraryDao {
     fun markRestored(id: Long)
     @Query("""UPDATE items SET ocrText = :text, scannedHash = :stamp,
         friendMatch = :friend, faceReview = :review, dateHint = :dateHint,
-        visualHash = :visualHash WHERE id = :id""")
+        visualHash = :visualHash, faceStamp = :faceStamp WHERE id = :id""")
     fun setImageAnalysis(id: Long, text: String, stamp: String?, friend: Boolean,
-                         review: Boolean, dateHint: String?, visualHash: String?)
+                         review: Boolean, dateHint: String?, visualHash: String?, faceStamp: String?)
     @Query("SELECT items.* FROM items JOIN membership ON items.id = membership.itemId WHERE membership.collectionId = :collectionId ORDER BY items.id")
     fun items(collectionId: Long): List<ItemRow>
     @Insert(onConflict = OnConflictStrategy.IGNORE) fun add(row: MembershipRow)
@@ -92,6 +96,8 @@ interface LibraryDao {
     @Query("SELECT * FROM suggestions WHERE itemId = :itemId") fun suggestions(itemId: Long): List<SuggestionRow>
     @Query("SELECT * FROM suggestions") fun allSuggestions(): List<SuggestionRow>
     @Query("DELETE FROM suggestions WHERE itemId = :itemId") fun clearSuggestions(itemId: Long)
+    @Query("DELETE FROM suggestions WHERE itemId = :itemId AND category = 'People'")
+    fun clearPeopleSuggestion(itemId: Long)
     @Insert fun suggest(rows: List<SuggestionRow>)
     @Query("SELECT * FROM corrections WHERE itemId = :itemId") fun corrections(itemId: Long): List<CorrectionRow>
     @Query("SELECT * FROM corrections") fun allCorrections(): List<CorrectionRow>
@@ -103,7 +109,7 @@ interface LibraryDao {
 }
 
 @Database(entities = [CollectionRow::class, ItemRow::class, MembershipRow::class,
-    SuggestionRow::class, CorrectionRow::class, SearchRow::class], version = 2, exportSchema = false)
+    SuggestionRow::class, CorrectionRow::class, SearchRow::class], version = 3, exportSchema = false)
 abstract class Library : RoomDatabase() {
     abstract fun dao(): LibraryDao
     companion object {
@@ -112,9 +118,15 @@ abstract class Library : RoomDatabase() {
                 db.execSQL("ALTER TABLE items ADD COLUMN visualHash TEXT")
             }
         }
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE items ADD COLUMN faceStamp TEXT")
+            }
+        }
 
         fun open(context: Context): Library = Room.databaseBuilder(context,
-            Library::class.java, "gallery-keeper.db").addMigrations(MIGRATION_1_2).build()
+            Library::class.java, "gallery-keeper.db")
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }
 

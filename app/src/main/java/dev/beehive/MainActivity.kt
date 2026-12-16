@@ -54,7 +54,6 @@ import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -640,9 +639,8 @@ class MainActivity : Activity() {
             work("Reading reference…") {
                 val faces = engine.features(uris.first())
                 require(faces.size == 1) { "Choose one clearly visible face." }
-                friends.edit().putString("person:${UUID.randomUUID()}",
-                    "$name\t${faces.single().joinToString(",")}").apply()
-                dao.invalidateImageScans()
+                FaceProfiles.addManual(friends, name, faces.single())
+                dao.invalidateFaceScans()
                 runOnUiThread {
                     showStatus("Reference saved for $name; matching will update on scan")
                     if (hasSomeMediaAccess()) startScan(true)
@@ -734,16 +732,13 @@ class MainActivity : Activity() {
         finally { bitmap.recycle() }
     }
 
-    private fun references(): List<FloatArray> = friends.all.values.mapNotNull { value ->
-        val raw = value as? String ?: return@mapNotNull null
-        runCatching { raw.substringAfter('\t').split(',').map(String::toFloat).toFloatArray() }.getOrNull()
-    }
-
     private fun organiseCollection() {
         val target = collectionId
         work("Organising collection…") {
             var scanned = 0
-            val refs = references()
+            val refs = FaceProfiles.references(friends)
+            val referenceVersion = FaceProfiles.referenceVersion(friends)
+            val people = refs.map(FaceReference::person).distinct()
             for (old in dao.items(target)) {
                 val uri = Uri.parse(old.uri)
                 if (!canRead(uri)) {
@@ -762,7 +757,12 @@ class MainActivity : Activity() {
                     else if (pdf) "pdf-ocr-v1:$digest" else digest
                 val changed = old.scannedHash != stamp ||
                     (old.hash != null && old.hash != digest)
+                val contentChanged = old.size != current.size || old.modified != current.modified ||
+                    (old.hash != null && old.hash != digest)
                 val image = current.mime.startsWith("image/")
+                val faceStamp = "face:${current.size}:${current.modified}:$referenceVersion"
+                val faceNeeded = image && refs.isNotEmpty() &&
+                    (contentChanged || old.faceStamp != faceStamp)
                 val ocrResult = if (image && changed) runCatching { ocr(uri) } else null
                 val pdfResult = if (pdf && changed) runCatching { PdfText.read(this, uri, reader) }
                     else null
@@ -772,10 +772,14 @@ class MainActivity : Activity() {
                     ?: if (changed || old.visualHash == null)
                         VisualSimilarity.fingerprint(this, uri) else old.visualHash
                     else null
-                val faces = if (image && refs.isNotEmpty() && changed)
-                    runCatching { engine.features(uri) }.getOrNull() else null
-                val matched = faces?.any { face -> refs.any { engine.matches(face, it) } }
-                    ?: (old.friendMatch && !changed)
+                val faces = if (faceNeeded)
+                    runCatching { engine.features(uri) }.getOrNull()
+                    else emptyList()
+                val decisions = FaceProfiles.decisions(friends, old, people)
+                val outcome = if (faceNeeded && faces != null) FaceMatching.resolve(
+                    FaceMatching.candidates(faces, refs), decisions) else null
+                val matched = outcome?.protected ?: if (contentChanged) false else old.friendMatch
+                val faceReview = outcome?.review ?: if (contentChanged) false else old.faceReview
                 val suggestions = Categories.suggested(words).toMutableSet()
                 if (matched) suggestions += "People"
                 val row = old.copy(name = current.name, mime = current.mime, size = current.size,
@@ -784,8 +788,9 @@ class MainActivity : Activity() {
                     ocrText = words, scannedHash = if (ocrResult?.isFailure == true ||
                         pdfResult?.isFailure == true) null else stamp,
                     friendMatch = matched,
-                    faceReview = faces?.let { it.isNotEmpty() && !matched } ?: (old.faceReview && !changed),
-                    dateHint = Categories.pastDate(words), visualHash = visualHash)
+                    faceReview = faceReview,
+                    dateHint = Categories.pastDate(words), visualHash = visualHash,
+                    faceStamp = if (faceNeeded && faces != null) faceStamp else old.faceStamp)
                 dao.updateScanMetadata(row.scanMetadata())
                 dao.clearSuggestions(row.id)
                 if (suggestions.isNotEmpty()) dao.suggest(suggestions.map { SuggestionRow(row.id, it) })
@@ -1277,6 +1282,7 @@ class MainActivity : Activity() {
         body.addView(text("CATEGORIES", 10f, BeeHiveStyle.MUTED, true).apply {
             letterSpacing = 0.13f
         })
+        var dialog: AlertDialog? = null
         for (category in Categories.all) {
             body.addView(CheckBox(this).apply {
                 text = category
@@ -1293,8 +1299,14 @@ class MainActivity : Activity() {
                 }
             })
         }
+        if (item.mime.startsWith("image/") && item.available) {
+            space(body, 10)
+            action("REVIEW PEOPLE", body, false, 46) {
+                dialog?.dismiss()
+                reviewPeople(item)
+            }
+        }
         space(body, 12)
-        var dialog: AlertDialog? = null
         fun decision(label: String, filled: Boolean, task: () -> Unit) {
             action(label, body, filled, 46) { dialog?.dismiss(); task() }
             space(body, 7)
@@ -1335,6 +1347,78 @@ class MainActivity : Activity() {
         }
         dialog = builder.create()
         showDialog(requireNotNull(dialog))
+    }
+
+    private fun reviewPeople(item: ItemRow) {
+        work("Checking faces…") {
+            val refs = FaceProfiles.references(friends)
+            if (refs.isEmpty()) {
+                runOnUiThread { showStatus("Enrol a person from the menu first") }
+                return@work
+            }
+            val faces = engine.features(Uri.parse(item.uri))
+            val people = refs.map(FaceReference::person).distinct().sorted()
+            val candidates = FaceMatching.candidates(faces, refs).associateBy { it.person }
+            runOnUiThread {
+                if (faces.isEmpty()) {
+                    showStatus("No face was found in this photo")
+                    return@runOnUiThread
+                }
+                val choices = people.map { person ->
+                    val decision = FaceProfiles.decision(friends, item, person)
+                    val candidate = candidates[person]
+                    val status = when (decision) {
+                        "confirm" -> "Confirmed by you"
+                        "reject" -> "Rejected by you"
+                        else -> when {
+                            candidate?.confident == true -> "Suggested match"
+                            candidate != null -> "Uncertain match"
+                            else -> "No match"
+                        }
+                    }
+                    "$person  ·  $status"
+                }.toTypedArray()
+                showDialog(AlertDialog.Builder(this).setTitle("People in this photo")
+                    .setItems(choices) { _, index ->
+                        val person = people[index]
+                        showDialog(AlertDialog.Builder(this).setTitle(person)
+                            .setItems(arrayOf("Confirm in this photo", "Not this person",
+                                "Use automatic match")) { _, choice ->
+                                savePersonDecision(item, person, when (choice) {
+                                    0 -> "confirm"
+                                    1 -> "reject"
+                                    else -> null
+                                }, if (faces.size == 1) faces.single() else null)
+                            }.setNegativeButton("Cancel", null).create())
+                    }.setNegativeButton("Close", null).create())
+            }
+        }
+    }
+
+    private fun savePersonDecision(item: ItemRow, person: String, choice: String?,
+                                   singleFace: FloatArray?) {
+        work("Saving person correction…") {
+            val current = dao.item(item.uri) ?: item
+            FaceProfiles.setDecision(friends, current, person, choice)
+            val learned = if (choice == "confirm" && singleFace != null)
+                FaceProfiles.learnSingleFace(friends, current, person, singleFace) else false
+            val refs = FaceProfiles.references(friends)
+            val faces = engine.features(Uri.parse(current.uri))
+            val candidates = FaceMatching.candidates(faces, refs)
+            val outcome = FaceMatching.resolve(candidates,
+                FaceProfiles.decisions(friends, current, refs.map(FaceReference::person).distinct()))
+            dao.setFaceState(current.id, outcome.protected, outcome.review)
+            dao.clearPeopleSuggestion(current.id)
+            if (outcome.protected) dao.suggest(listOf(SuggestionRow(current.id, "People")))
+            updateIndex(current)
+            runOnUiThread {
+                showStatus(if (choice == "confirm") "$person confirmed in this photo"
+                    else if (choice == "reject") "$person removed from this photo"
+                    else "Automatic match restored")
+                refresh()
+                if (learned && hasSomeMediaAccess()) startScan(true)
+            }
+        }
     }
 
     private fun openItem(item: ItemRow) {

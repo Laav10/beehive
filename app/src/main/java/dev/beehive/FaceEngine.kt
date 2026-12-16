@@ -59,6 +59,4 @@ class FaceEngine(private val context: Context) {
         } finally { bitmap.recycle(); rgba.release(); bgr.release(); faces.release() }
     }
 
-    fun matches(face: FloatArray, reference: FloatArray): Boolean =
-        face.size == reference.size && face.indices.sumOf { face[it].toDouble() * reference[it] } >= 0.45
 }

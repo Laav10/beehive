@@ -198,6 +198,7 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                             faceReview = if (contentChanged) false else base.faceReview,
                             dateHint = if (contentChanged) null else base.dateHint,
                             visualHash = if (contentChanged) null else base.visualHash,
+                            faceStamp = if (contentChanged) null else base.faceStamp,
                             cleanupChoice = if (base.cleanupChoice == "trashed") "keep"
                                 else base.cleanupChoice)
                         if (old == null) additions += key to row
@@ -298,7 +299,9 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                 }
 
 
-                val refs = references()
+                val refs = FaceProfiles.references(friends)
+                val referenceVersion = FaceProfiles.referenceVersion(friends)
+                val people = refs.map(FaceReference::person).distinct()
                 val images = entries.filter { it.mime.startsWith("image/") }
                     .sortedWith(compareByDescending<MediaEntry> {
                         it.name.contains("screenshot", true) ||
@@ -313,25 +316,31 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
                     val key = entry.mediaUri ?: entry.uri.toString()
                     val old = known[key] ?: continue
                     val stamp = "scan:${entry.size}:${entry.modified}"
-                    if (old.scannedHash != stamp) {
+                    val faceStamp = "face:${entry.size}:${entry.modified}:$referenceVersion"
+                    val ocrNeeded = old.scannedHash != stamp
+                    val faceNeeded = refs.isNotEmpty() && old.faceStamp != faceStamp
+                    if (ocrNeeded || faceNeeded) {
                         val uri = Uri.parse(old.uri)
-                        val result = runCatching { ocr(uri) }
-                        if (result.isFailure && !canRead(uri)) dao.setAvailable(old.id, false)
-                        val words = result.getOrNull()?.first.orEmpty()
-                        val visualHash = result.getOrNull()?.second
-                        val faces = if (refs.isNotEmpty())
-                            runCatching { engine.features(uri) }.getOrNull() else null
-                        val matched = faces?.any { face -> refs.any { engine.matches(face, it) } }
-                            ?: (old.friendMatch && old.scannedHash == stamp)
+                        val result = if (ocrNeeded) runCatching { ocr(uri) } else null
+                        if (result?.isFailure == true && !canRead(uri)) dao.setAvailable(old.id, false)
+                        val words = result?.getOrNull()?.first ?: old.ocrText
+                        val visualHash = result?.getOrNull()?.second ?: old.visualHash
+                        val faces = if (faceNeeded)
+                            runCatching { engine.features(uri) }.getOrNull() else emptyList()
+                        val outcome = if (faceNeeded && faces != null) FaceMatching.resolve(
+                            FaceMatching.candidates(faces, refs),
+                            FaceProfiles.decisions(friends, old, people)) else null
+                        val matched = outcome?.protected ?: old.friendMatch
+                        val faceReview = outcome?.review ?: old.faceReview
                         val updated = old.copy(ocrText = words,
-                            scannedHash = if (result.isSuccess) stamp else null,
+                            scannedHash = if (result?.isSuccess == true) stamp else old.scannedHash,
                             friendMatch = matched,
-                            faceReview = faces?.let { it.isNotEmpty() && !matched }
-                                ?: (old.faceReview && old.scannedHash == stamp),
+                            faceReview = faceReview,
                             dateHint = Categories.pastDate(words),
-                            visualHash = visualHash)
+                            visualHash = visualHash,
+                            faceStamp = if (faceNeeded && faces != null) faceStamp else old.faceStamp)
                         dao.setImageAnalysis(updated.id, words, updated.scannedHash,
-                            matched, updated.faceReview, updated.dateHint, visualHash)
+                            matched, faceReview, updated.dateHint, visualHash, updated.faceStamp)
                         known[key] = updated
                         val suggestions = Categories.suggested(words).toMutableSet()
                         if (matched) suggestions += "People"
@@ -405,11 +414,6 @@ open class DeviceScanWorker(context: Context, params: WorkerParameters) : Worker
             Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0))).text to visualHash
         }
         finally { bitmap.recycle() }
-    }
-
-    private fun references(): List<FloatArray> = friends.all.values.mapNotNull { value ->
-        val raw = value as? String ?: return@mapNotNull null
-        runCatching { raw.substringAfter('\t').split(',').map(String::toFloat).toFloatArray() }.getOrNull()
     }
 
     private fun updateIndex(item: ItemRow) {

@@ -8,6 +8,27 @@ import org.junit.Test
 import java.time.LocalDate
 
 class IntelligenceRulesTest {
+    @Test fun faceFeedbackOverridesAutomaticMatches() {
+        val face = floatArrayOf(1f, 0f)
+        val candidates = FaceMatching.candidates(listOf(face), listOf(
+            FaceReference("Asha", floatArrayOf(1f, 0f))))
+        assertTrue(candidates.single().confident)
+        assertTrue(FaceMatching.resolve(candidates, emptyMap()).protected)
+        assertFalse(FaceMatching.resolve(candidates, mapOf("Asha" to "reject")).protected)
+        assertTrue(FaceMatching.resolve(emptyList(), mapOf("Asha" to "confirm")).protected)
+    }
+
+    @Test fun ambiguousFaceStaysForReviewAndThresholdAdaptsToReferences() {
+        val face = floatArrayOf(1f, 0f)
+        val candidates = FaceMatching.candidates(listOf(face), listOf(
+            FaceReference("Asha", face), FaceReference("Mira", face)))
+        assertFalse(candidates.any { it.confident })
+        assertTrue(FaceMatching.resolve(candidates, emptyMap()).review)
+        assertEquals(0.55, FaceMatching.threshold(listOf(face, face)), 0.0001)
+        assertEquals(0.45, FaceMatching.threshold(listOf(face,
+            floatArrayOf(0f, 1f))), 0.0001)
+    }
+
     @Test fun similarPixelsOnlySuggestReview() {
         val peers = VisualSimilarity.reviewPeers(listOf(
             VisualCandidate(1, "0:0123456789abcdef", "first"),

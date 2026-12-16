@@ -4,9 +4,13 @@
 
 A travel receipt shared on WhatsApp may be saved as `IMG_4821.jpg`. BeeHive lets you find it by words printed on the image. Add it to a hackathon collection alongside the team photo, slides and ticket; BeeHive suggests People, Slides & Notes, Tickets and Receipts labels. Correct a label when it gets one wrong, and the correction survives a rescan.
 
+![A WhatsApp receipt is read locally and found by its printed words](docs/figures/receipt-flow.svg)
+
 ## Six layers of intelligence
 
 BeeHive's design connects six capabilities into a private, searchable knowledge space:
+
+![BeeHive's six intelligence layers feeding a private local index](docs/figures/intelligence.svg)
 
 | Intelligence | Role |
 | --- | --- |
